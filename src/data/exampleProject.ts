@@ -24,7 +24,7 @@ export function createDefaultLock(partial?: Partial<CharacterLock>): CharacterLo
 
 export function formatCharacterLockSnippet(character: CharacterData): string {
   const l = character.lock;
-  return `[CHARACTER LOCK: ${character.name} | Edad: ${l.age} | Rostro: ${l.face} | Pelo: ${l.hair} | Ropa: ${l.clothing} | Colores: ${l.colors} | Rasgos fijos: ${l.fixedTraits}]`;
+  const cues = `${character.role || ''} ${l.voice || ''} ${character.appearance || ''} ${l.clothing || ''} ${l.hair || ''}`.toLowerCase(); const genero = /femenin|heroina|heroína|falda|vestido|blusa|chica|mujer|melena|cabello largo|pelo largo/.test(cues) ? '1girl, female character, young woman' : '1boy, MALE PROTAGONIST, young man, masculine face, short hair, flat chest, NOT a girl, NOT feminine'; return `[CHARACTER LOCK: ${genero}, ${character.name} | Edad: ${l.age} | Rostro: ${l.face} | Pelo: ${l.hair} | Ropa: ${l.clothing} | Colores: ${l.colors} | Rasgos fijos: ${l.fixedTraits}]`;
 }
 
 export function stripCharacterLockBlocks(prompt: string): string {
@@ -52,7 +52,7 @@ export function createExampleProject(): NexoProject {
     {
       id: 'char-clara',
       name: 'Clara Mendoza',
-      role: 'Protagonista · Cartógrafa de recuerdos',
+      role: 'Aliada del protagonista · Cartógrafa de recuerdos',
       age: '24 años',
       appearance: 'Cabello oscuro ondulado, capa gruesa de lana gris carbón, manos manchadas de tinta sepia y brújula de latón.',
       personality: 'Analítica, valiente bajo presión, reservada con sus emociones pero leal hasta el final.',
