@@ -29,8 +29,8 @@ canvas{width:100%;height:auto;border-radius:22px;border:1px solid #6d5df0;backgr
 <button data-tab="verse">🎬 Video e imágenes</button>
 <button data-tab="forge">🎵 Música</button>
   
-<button data-tab="simulador">🧪 Simulador musical</button><button data-tab="crear">✨ Crear todo</button>
-<button data-tab="efectos">🔊 Efectos y voz</button>
+<button data-tab="simulador">🧪🎵🎬 Simulador música + video</button><button data-tab="crear">✨ Crear todo</button>
+<button data-tab="ecosistema">🚀 Ecosistema NEXO</button><button data-tab="efectos">🔊 Efectos y voz</button>
 </nav>
 </header>
 <main>
@@ -69,7 +69,7 @@ canvas{width:100%;height:auto;border-radius:22px;border:1px solid #6d5df0;backgr
 </div></div>
 </section>
 
-<section id="sec-efectos" class="sec">
+<section id="sec-ecosistema" class="sec"><div class="frameWrap"><div class="bar"><b>🚀 Ecosistema NEXO por etapas: Command Center, Story Lab, Video Factory, Character Studio, Growth Analytics, Sound Sync, Repurposer, Creator Vault, Community Radar y Launch Lab</b><a class="btn" href="./nexo-ecosistema.html" target="_blank" rel="noopener">Abrir pantalla completa</a></div><iframe title="Ecosistema NEXO" src="./nexo-ecosistema.html" allow="autoplay" loading="lazy"></iframe></div></section><section id="sec-efectos" class="sec">
 <h2>🔊 Efectos, filtros y voz</h2>
 <div class="grid">
 <div class="card"><h3>💥 Efectos de sonido</h3><div class="row"><button data-sfx="explosion">💥 Explosión</button><button data-sfx="laser">🔫 Láser</button><button data-sfx="campana">🔔 Campana</button><button data-sfx="magia">✨ Magia</button><button data-sfx="subida">🚀 Subida</button><button data-sfx="golpe">🥁 Golpe</button></div><label>Efecto para la música</label><select id="audioFxSel"><option value="limpio">Limpio</option><option value="eco">Eco</option><option value="cueva">Cueva</option><option value="telefono">Teléfono antiguo</option></select><p><small>Elige el efecto y vuelve a “Crear todo” para escuchar la música transformada.</small></p></div>
@@ -120,7 +120,7 @@ $('vidUp').onchange=e=>{const f=e.target.files[0];if(f)$('mediaPreview').innerHT
 $('audUp').onchange=e=>{const f=e.target.files[0];if(f)$('mediaPreview').innerHTML='<audio controls style="width:100%;margin-top:14px" src="'+URL.createObjectURL(f)+'"></audio>'};
 $('speakBtn').onclick=()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance($('voiceText').value);u.lang='es-ES';u.rate=.95;speechSynthesis.speak(u)};
 $('stopVoice').onclick=()=>speechSynthesis.cancel();
-const start=(location.hash||'').slice(1);if(['inicio','verse','forge','simulador','crear','efectos'].includes(start))showTab(start);
+const start=(location.hash||'').slice(1);if(['inicio','verse','forge','simulador','crear','ecosistema','efectos'].includes(start))showTab(start);
 </script>
 </body>
 </html>
