@@ -28,7 +28,8 @@ canvas{width:100%;height:auto;border-radius:22px;border:1px solid #6d5df0;backgr
 <button data-tab="inicio" class="active">🏠 Inicio unido</button>
 <button data-tab="verse">🎬 Video e imágenes</button>
 <button data-tab="forge">🎵 Música</button>
-<button data-tab="crear">✨ Crear todo</button>
+  
+<button data-tab="simulador">🧪 Simulador musical</button><button data-tab="crear">✨ Crear todo</button>
 <button data-tab="efectos">🔊 Efectos y voz</button>
 </nav>
 </header>
@@ -48,7 +49,7 @@ canvas{width:100%;height:auto;border-radius:22px;border:1px solid #6d5df0;backgr
 
 <section id="sec-forge" class="sec"><div class="frameWrap"><div class="bar"><b>🎵 NEXO MUSIC FORGE — compositor, piano roll, DAW y voces</b><a class="btn" href="/nexo-music-forge/" target="_blank" rel="noopener">Abrir en pantalla completa ↗</a></div><iframe id="forgeFrame" data-src="/nexo-music-forge/" title="NEXO MUSIC FORGE" allow="microphone; autoplay; clipboard-write"></iframe></div></section>
 
-<section id="sec-crear" class="sec">
+<section id="sec-simulador" class="sec"><div class="frameWrap"><div class="bar"><b>🧪 Simulador de música — simula y simula hasta lograr tu idea</b><a class="btn" href="./simulador-musica.html" target="_blank" rel="noopener">Abrir pantalla completa</a></div><iframe title="Simulador de música de NEXO MUSIC FORGE" src="./simulador-musica.html" allow="autoplay" loading="lazy"></iframe></div></section><section id="sec-crear" class="sec">
 <h2>✨ Estudio unido: imagen + video + música + efectos</h2>
 <div class="studio">
 <div><canvas id="stage" width="1280" height="720"></canvas><video id="outVideo" controls playsinline style="display:none"></video><div class="row"><a id="dlVideo" class="btn green" style="display:none" download="nexo-unido-video.webm">⬇️ Descargar video creado</a></div><div id="mediaPreview"></div></div>
@@ -119,7 +120,7 @@ $('vidUp').onchange=e=>{const f=e.target.files[0];if(f)$('mediaPreview').innerHT
 $('audUp').onchange=e=>{const f=e.target.files[0];if(f)$('mediaPreview').innerHTML='<audio controls style="width:100%;margin-top:14px" src="'+URL.createObjectURL(f)+'"></audio>'};
 $('speakBtn').onclick=()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance($('voiceText').value);u.lang='es-ES';u.rate=.95;speechSynthesis.speak(u)};
 $('stopVoice').onclick=()=>speechSynthesis.cancel();
-const start=(location.hash||'').slice(1);if(['inicio','verse','forge','crear','efectos'].includes(start))showTab(start);
+const start=(location.hash||'').slice(1);if(['inicio','verse','forge','simulador','crear','efectos'].includes(start))showTab(start);
 </script>
 </body>
 </html>
