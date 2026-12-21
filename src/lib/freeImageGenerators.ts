@@ -32,7 +32,9 @@ export const FREE_GENERATORS: FreeGenerator[] = [
   { id: 'hf-noobai-xl', name: 'NoobAI-XL v1.1', provider: 'Hugging Face', kind: 'gradio', notes: 'Anime SDXL de alta calidad, etiquetas danbooru. Gratis sin cuenta; cuota ZeroGPU.', seed: true, enabled: true, danbooru: true, width: 1024, height: 576, model: 'NoobAI-XL-v1.1', base: HF_NOOBAI, apiName: 'generate_image' },
   { id: 'hf-t-ponynai3', name: 'T-ponynai3', provider: 'Hugging Face', kind: 'gradio', notes: 'Anime SDXL estilo Pony/Illustrious. Gratis sin cuenta; cuota ZeroGPU.', seed: true, enabled: true, danbooru: true, width: 1024, height: 576, model: 'T-ponynai3', base: HF_NOOBAI, apiName: 'generate_image' },
   { id: 'hf-animagine-respaldo', name: 'Animagine XL 4.0 (respaldo)', provider: 'Hugging Face', kind: 'gradio', notes: 'Mismo modelo en otro espacio, por si el primero agota su cuota.', seed: true, enabled: true, danbooru: true, width: 1024, height: 576, model: 'Animagine XL 4.0', base: HF_NOOBAI, apiName: 'generate_image' },
-  { id: 'horde-animagine-xl', name: 'Animagine XL', provider: 'AI Horde', kind: 'horde', notes: 'Red comunitaria gratuita, anonimo, con semilla. Cola segun trabajadores.', seed: true, enabled: true, danbooru: true, width: 1024, height: 576, model: 'Animagine XL' },
+  { id: 'hf-flux-schnell', name: 'FLUX.1 schnell', provider: 'Hugging Face', kind: 'gradio', notes: 'Modelo general muy bueno con prompt en lenguaje natural (pide estilo anime). Gratis sin cuenta; cuota ZeroGPU.', seed: true, enabled: true, danbooru: false, width: 1024, height: 576, base: 'https://black-forest-labs-flux-1-schnell.hf.space', apiName: 'infer' },
+  { id: 'hf-z-image-turbo', name: 'Z-Image-Turbo', provider: 'Hugging Face', kind: 'gradio', notes: 'Modelo general rapido, prompt en lenguaje natural. Gratis sin cuenta; cuota ZeroGPU.', seed: true, enabled: true, danbooru: false, width: 1024, height: 576, base: 'https://mrfakename-z-image-turbo.hf.space', apiName: 'generate_image' },
+  { id: 'horde-animagine-xl', name: 'Animagine XL', provider: 'AI Horde', kind: 'horde', notes: 'Red comunitaria gratuita, anonimo, con semilla. Cola anonima puede ser larga; con clave gratuita de AI Horde va mucho mas rapido.', seed: true, enabled: true, danbooru: true, width: 1024, height: 576, model: 'Animagine XL' },
   { id: 'horde-nova-anime-xl', name: 'Nova Anime XL', provider: 'AI Horde', kind: 'horde', notes: 'Anime SDXL en la red comunitaria gratuita, anonimo, con semilla.', seed: true, enabled: true, danbooru: true, width: 1024, height: 576, model: 'Nova Anime XL' },
   { id: 'horde-hassaku-xl', name: 'Hassaku XL', provider: 'AI Horde', kind: 'horde', notes: 'Anime SDXL en la red comunitaria gratuita, anonimo, con semilla.', seed: true, enabled: true, danbooru: true, width: 1024, height: 576, model: 'Hassaku XL' },
   { id: 'horde-anima-turbo', name: 'Anima-Turbo v1.1', provider: 'AI Horde', kind: 'horde', notes: 'Anime rapido (pocos pasos) en la red comunitaria gratuita, anonimo.', seed: true, enabled: true, danbooru: true, width: 1024, height: 576, steps: 10, cfg: 2, model: 'Anima-Turbo-v1.1' },
@@ -148,6 +150,12 @@ function gradioData(gen: FreeGenerator, prompt: string, seed: number): unknown[]
   if (gen.id === 'hf-animagine-xl-4') {
     return [prompt, ANIME_NEGATIVE, seed, gen.width, gen.height, 5, 28, 'Euler a', QUALITY_TAGS, 'None', '16:9'];
   }
+  if (gen.id === 'hf-flux-schnell') {
+    return [prompt, seed, false, gen.width, gen.height, 4];
+  }
+  if (gen.id === 'hf-z-image-turbo') {
+    return [prompt, gen.height, gen.width, 9, seed, false];
+  }
   return [gen.model, prompt, ANIME_NEGATIVE, gen.height, gen.width, 28, 6, 1, false, seed, 'Euler a', 2, false, false, false, true, true, true, true, null];
 }
 
@@ -197,39 +205,56 @@ async function genGradio(gen: FreeGenerator, prompt: string, seed: number, onPro
   const apiName = gen.apiName ?? 'generate';
   const data = gradioData(gen, prompt, seed);
   onProgress('Enviando a ' + gen.name + ' (Hugging Face)...');
-  let res = await fetch(base + '/gradio_api/call/' + apiName, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ data }),
-    signal: withTimeout(signal, 60000),
-  });
+  // Gradio nuevo monta la API en /gradio_api; Gradio anterior, en la raiz.
+  const callPrefixes = ['/gradio_api/call/', '/call/'];
+  const queuePrefixes = ['/gradio_api/queue/', '/queue/'];
   let streamUrl = '';
-  if (res.ok) {
-    const json = (await res.json()) as { event_id?: string };
-    if (!json.event_id) throw new Error('Hugging Face no devolvio event_id');
-    streamUrl = base + '/gradio_api/call/' + apiName + '/' + json.event_id;
-  } else if (res.status === 404) {
-    res = await fetch(base + '/gradio_api/queue/join', {
+  let lastError = '';
+  for (const prefix of callPrefixes) {
+    const res = await fetch(base + prefix + apiName, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data, api_name: apiName }),
+      body: JSON.stringify({ data }),
       signal: withTimeout(signal, 60000),
     });
-    if (!res.ok) throw new Error('Hugging Face respondio ' + res.status + ': ' + (await errorText(res)));
-    const json = (await res.json()) as { event_id?: string };
-    if (!json.event_id) throw new Error('Hugging Face no devolvio event_id');
-    streamUrl = base + '/gradio_api/queue/data?event_id=' + json.event_id;
-  } else {
-    throw new Error('Hugging Face respondio ' + res.status + ': ' + (await errorText(res)));
+    if (res.ok) {
+      const json = (await res.json()) as { event_id?: string };
+      if (!json.event_id) throw new Error('Hugging Face no devolvio event_id');
+      streamUrl = base + prefix + apiName + '/' + json.event_id;
+      break;
+    }
+    lastError = 'Hugging Face respondio ' + res.status + ': ' + (await errorText(res));
+    if (res.status !== 404) throw new Error(lastError);
   }
+  if (!streamUrl) {
+    for (const prefix of queuePrefixes) {
+      const res = await fetch(base + prefix + 'join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data, api_name: apiName }),
+        signal: withTimeout(signal, 60000),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { event_id?: string };
+        if (!json.event_id) throw new Error('Hugging Face no devolvio event_id');
+        streamUrl = base + prefix + 'data?event_id=' + json.event_id;
+        break;
+      }
+      lastError = 'Hugging Face respondio ' + res.status + ': ' + (await errorText(res));
+      if (res.status !== 404) throw new Error(lastError);
+    }
+  }
+  if (!streamUrl) throw new Error(lastError || 'Hugging Face no acepto la peticion');
   onProgress('Generando en ' + gen.name + ' (puede tardar 1-3 min si hay cola)...');
   const stream = await fetch(streamUrl, { signal: withTimeout(signal, 360000) });
   if (!stream.ok) throw new Error('Hugging Face (resultado) respondio ' + stream.status + ': ' + (await errorText(stream)));
   return parseSse(await stream.text(), base);
 }
 
-// ---------- AI Horde (anonimo) ----------
+// ---------- AI Horde (anonimo o con clave gratuita del usuario) ----------
 async function genHorde(gen: FreeGenerator, prompt: string, seed: number, onProgress: (m: string) => void, signal?: AbortSignal): Promise<string> {
+  const userKey = (localStorage.getItem('nexoverse-horde-key') || '').trim();
+  const apiKey = userKey || '0000000000';
   const attempts: Array<{ width: number; height: number; steps: number }> = [
     { width: gen.width, height: gen.height, steps: gen.steps ?? 28 },
     { width: 832, height: 512, steps: 20 },
@@ -242,7 +267,7 @@ async function genHorde(gen: FreeGenerator, prompt: string, seed: number, onProg
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        apikey: '0000000000',
+        apikey: apiKey,
         'Client-Agent': 'NexoVerseStudio:1.0:manueldarlin430-lgtm.github.io',
       },
       body: JSON.stringify({
@@ -283,7 +308,7 @@ async function genHorde(gen: FreeGenerator, prompt: string, seed: number, onProg
     for (;;) {
       if (Date.now() > deadline) {
         fetch('https://aihorde.net/api/v2/generate/status/' + id, { method: 'DELETE' }).catch(() => undefined);
-        throw new Error('AI Horde tardo mas de 6 minutos (cola anonima larga)');
+        throw new Error('AI Horde tardo mas de 6 minutos (cola larga)');
       }
       await sleep(5000, signal);
       const checkRes = await fetch('https://aihorde.net/api/v2/generate/check/' + id, { signal: withTimeout(signal, 30000) });
@@ -293,6 +318,10 @@ async function genHorde(gen: FreeGenerator, prompt: string, seed: number, onProg
       if (check.is_possible === false) throw new Error('Sin trabajadores para ' + gen.model + ' ahora mismo en AI Horde');
       if (check.done) break;
       onProgress('AI Horde ' + gen.model + ': en cola (posicion ' + (check.queue_position ?? '?') + ', espera aprox. ' + (check.wait_time ?? '?') + ' s)...');
+      if (!userKey && (check.wait_time ?? 0) > 900) {
+        fetch('https://aihorde.net/api/v2/generate/status/' + id, { method: 'DELETE' }).catch(() => undefined);
+        throw new Error('Cola anonima de AI Horde demasiado larga ahora (espera aprox. ' + Math.round((check.wait_time ?? 0) / 60) + ' min). Con una clave gratuita de aihorde.net va mucho mas rapido.');
+      }
     }
     const statusRes = await fetch('https://aihorde.net/api/v2/generate/status/' + id, { signal: withTimeout(signal, 60000) });
     if (!statusRes.ok) throw new Error('AI Horde (status) respondio ' + statusRes.status + ': ' + (await errorText(statusRes)));
