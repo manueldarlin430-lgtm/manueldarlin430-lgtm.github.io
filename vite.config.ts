@@ -48,7 +48,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,woff,woff2}'],
-          navigateFallbackDenylist: [/^\/nexo-music-forge(\/|$)/, /^\/nexo\.html$/], maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          navigateFallbackDenylist: [/^\/nexo-music-forge(\/|$)/, /^\/nexo\.html$/, /^\/simulador-musica\.html$/], maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
