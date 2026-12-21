@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXO MUSIC FORGE — Simulador de música</title>
+<meta name="description" content="Simulador gratuito para crear música de cualquier tipo, simular variantes hasta lograr la idea y exportar WAV, MIDI y JSON.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;background:radial-gradient(1000px 500px at 15% 0,#3b0764,transparent),radial-gradient(900px 500px at 90% 10%,#083344,transparent),#070812;color:#f8fafc}
+header,main,footer{max-width:1280px;margin:auto;padding:20px}h1{font-size:clamp(30px,5vw,56px);line-height:1.02;margin:8px 0}h2{margin-top:0}.sub{color:#cbd5e1;font-size:18px;max-width:900px}
+.badge{display:inline-block;background:#14532d;color:#bbf7d0;border:1px solid #22c55e;border-radius:999px;padding:7px 12px;font-weight:900}
+.card{background:rgba(17,17,42,.92);border:1px solid #4c3fa3;border-radius:22px;padding:18px;margin:16px 0;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+label{display:block;font-weight:850;margin:10px 0 6px}input,select,textarea{width:100%;padding:12px;border-radius:13px;border:1px solid #5b4bc4;background:#0b0b20;color:#fff;font:inherit}
+textarea{min-height:74px;resize:vertical}button{border:1px solid #6d5df0;background:#1e1b4b;color:#fff;border-radius:999px;padding:12px 16px;font-weight:900;cursor:pointer;font:inherit}
+button:hover{filter:brightness(1.25)}button.primary{background:linear-gradient(135deg,#7c3aed,#db2777);border:0}button.green{background:#166534}button.cyan{background:#155e75}button.warn{background:#7f1d1d}button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}.checks{display:flex;gap:10px;flex-wrap:wrap}.checks label{display:flex;gap:7px;align-items:center;background:#0b0b20;border:1px solid #4c3fa3;border-radius:999px;padding:9px 12px;margin:4px 0}.checks input{width:auto}
+.variant{border:2px solid #4c3fa3;border-radius:18px;padding:14px;background:#0b0b20}.variant.sel{border-color:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25)}.score{font-size:30px;font-weight:950;color:#86efac}
+.status{background:#052e16;border:1px solid #22c55e;color:#dcfce7;border-radius:14px;padding:13px;font-weight:750}.small{color:#cbd5e1;font-size:14px}.chords{font-size:20px;font-weight:900;color:#fde68a;word-break:break-word}
+.steps{display:grid;grid-template-columns:repeat(16,1fr);gap:5px;margin:8px 0}.step{height:30px;border-radius:8px;background:#1e293b;border:1px solid #334155;display:flex;align-items:center;justify-content:center;font-size:11px}.step.on{background:#7c3aed}.step.now{outline:3px solid #22c55e}.steplabel{font-weight:850;color:#cbd5e1}
+@media(max-width:640px){.steps{gap:2px}.step{height:24px;font-size:9px}header,main,footer{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+<span class="badge">GRATIS · SIN CLAVES · SIN SERVIDOR · WEB AUDIO</span>
+<h1>🧪🎵 NEXO MUSIC FORGE<br>Simulador de música</h1>
+<p class="sub">Crea música de cualquier tipo, escucha variantes A, B y C, bloquea lo que te gusta y sigue simulando una y otra vez hasta conseguir lo que quieres generar. Todo suena y se exporta en tu navegador.</p>
+</header>
+<main>
+<section class="card">
+<h2>1) Tu idea</h2>
+<label for="idea">Idea de la canción</label>
+<input id="idea" value="Una canción alegre de esperanza que crece hasta un coro inolvidable">
+<label for="lyrics">Letra o frase principal (opcional)</label>
+<textarea id="lyrics" placeholder="Escribe aquí tu letra, coro o frase principal…"></textarea>
+<div class="grid">
+<div><label for="genre">Género</label><select id="genre">
+<option value="reggaeton">🔥 Reggaetón / dembow</option><option value="worship">🙏 Balada cristiana / worship</option><option value="pop" selected>🎤 Pop</option><option value="rock">🎸 Rock</option><option value="edm">🎛️ Electrónica / EDM</option><option value="trap">💎 Trap</option><option value="salsa">💃 Salsa</option><option value="bachata">🌹 Bachata</option><option value="merengue">🪗 Merengue</option><option value="cumbia">🌴 Cumbia</option><option value="jazz">🎷 Jazz</option><option value="clasica">🎻 Clásica / cinematográfica</option><option value="lofi">🌙 Lo-fi</option><option value="infantil">🧸 Infantil</option><option value="libre">✨ Libre por descripción</option>
+</select></div>
+<div><label for="emotion">Emoción</label><select id="emotion"><option>alegre</option><option>esperanzadora</option><option>romántica</option><option>épica</option><option>triste</option><option>relajante</option><option>energética</option><option>misteriosa</option><option>infantil y dulce</option></select></div>
+<div><label for="bpm">BPM (40–240)</label><input id="bpm" type="number" min="40" max="240" value="112"></div>
+<div><label for="keySel">Tonalidad</label><select id="keySel"></select></div>
+<div><label for="scaleSel">Escala</label><select id="scaleSel"><option value="major">Mayor</option><option value="minor">Menor natural</option><option value="pentMajor">Pentatónica mayor</option><option value="pentMinor">Pentatónica menor</option><option value="dorian">Dórica</option><option value="mixolydian">Mixolidia</option><option value="blues">Blues</option></select></div>
+<div><label for="bars">Compases</label><select id="bars"><option>4</option><option selected>8</option><option>16</option><option>32</option></select></div>
+<div><label for="energy">Energía: <span id="energyVal">65</span></label><input id="energy" type="range" min="0" max="100" value="65"></div>
+<div><label for="complexity">Complejidad: <span id="complexityVal">45</span></label><input id="complexity" type="range" min="0" max="100" value="45"></div>
+<div><label for="seed">Semilla reproducible</label><div class="row" style="margin:0"><input id="seed" type="number" value="20261221" style="flex:1"><button id="dice" type="button" title="Semilla al azar">🎲</button></div></div>
+<div><label for="structure">Estructura</label><select id="structure"><option>Intro → Verso → Pre-coro → Coro → Verso → Coro → Puente → Coro final → Outro</option><option>Intro → Coro → Verso → Coro → Puente → Coro final</option><option>Verso → Coro → Verso → Coro → Outro</option><option>Solo instrumental: Intro → Tema → Variación → Clímax → Outro</option></select></div>
+</div>
+<label>Instrumentos</label>
+<div class="checks" id="instruments">
+<label><input type="checkbox" value="drums" checked> 🥁 Batería</label><label><input type="checkbox" value="bass" checked> 🎸 Bajo</label><label><input type="checkbox" value="chords" checked> 🎹 Acordes / piano</label><label><input type="checkbox" value="melody" checked> 🎤 Melodía</label><label><input type="checkbox" value="pad" checked> 🎻 Pad / cuerdas</label><label><input type="checkbox" value="arp"> ✨ Arpegio</label>
+</div>
+<label>Bloquear lo que ya te gusta (al mutar no cambia)</label>
+<div class="checks" id="locks">
+<label><input type="checkbox" value="drums"> 🔒 Ritmo</label><label><input type="checkbox" value="chords"> 🔒 Acordes</label><label><input type="checkbox" value="melody"> 🔒 Melodía</label><label><input type="checkbox" value="bass"> 🔒 Bajo</label><label><input type="checkbox" value="instruments"> 🔒 Instrumentos</label>
+</div>
+</section>
+<section class="card">
+<h2>2) Simula, escucha y repite hasta lograrlo</h2>
+<div class="row">
+<button id="genBtn" class="primary">✨ Generar variantes A / B / C</button>
+<button id="playBtn" class="green">▶️ Reproducir</button>
+<button id="pauseBtn">⏸️ Pausar / continuar</button>
+<button id="stopBtn">⏹️ Detener</button>
+<button id="autoBtn" class="cyan">🔁 Seguir simulando hasta lograrlo</button>
+<button id="favBtn">⭐ Marcar favorita</button>
+<button id="undoBtn">↩️ Deshacer</button>
+<button id="resetAudioBtn" class="warn">🛟 Reiniciar audio</button>
+</div>
+<div class="grid">
+<div><label for="volume">Volumen</label><input id="volume" type="range" min="0" max="100" value="80"></div>
+<div class="checks" style="align-items:end"><label><input id="metronome" type="checkbox"> Metrónomo</label><label><input id="loop" type="checkbox"> Repetir en bucle</label></div>
+<div><label>Progreso</label><p id="progress" class="small">Sin reproducir todavía.</p></div>
+</div>
+<p id="status" class="status">Cargando el simulador…</p>
+<div id="variants" class="grid2"></div>
+<p class="small">Acordes de la variante elegida:</p><p id="chordsOut" class="chords">—</p>
+<div id="gridOut"></div>
+<p class="small">Historial de simulaciones: <span id="historyOut">—</span></p>
+</section>
+<section class="card">
+<h2>3) Exporta gratis tu resultado</h2>
+<div class="row">
+<button id="wavBtn" class="green">⬇️ Descargar WAV</button>
+<button id="midiBtn">⬇️ Descargar MIDI</button>
+<button id="jsonBtn">⬇️ Descargar proyecto JSON</button>
+<button id="copyPromptBtn" class="cyan">📋 Copiar prompt final</button>
+</div>
+<label for="promptOut">Prompt final para un generador externo</label>
+<textarea id="promptOut" readonly></textarea>
+<p class="small">Tu proyecto se guarda automáticamente en este navegador. Si algo falla, pulsa «Reiniciar audio»: el simulador se recupera sin perder tu idea.</p>
+</section>
+</main>
+<footer class="small">NEXO MUSIC FORGE · Simulador de música gratuito en GitHub Pages · Hecho con Web Audio API, sin claves ni pagos.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,Number(v)||a));
+const NOTE_NAMES=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
+const SCALES={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],pentMajor:[0,2,4,7,9],pentMinor:[0,3,5,7,10],dorian:[0,2,3,5,7,9,10],mixolydian:[0,2,4,5,7,9,10],blues:[0,3,5,6,7,10]};
+const SCALE_LABEL={major:'mayor',minor:'menor natural',pentMajor:'pentatónica mayor',pentMinor:'pentatónica menor',dorian:'dórica',mixolydian:'mixolidia',blues:'blues'};
+const GENRES={
+reggaeton:{label:'Reggaetón / dembow',bpm:96,scale:'minor',prog:[0,5,2,6],kick:[0,8],snare:[3,6,11,14],hat:[0,2,4,6,8,10,12,14],bass:[0,3,6,8,11,14],wave:'square'},
+worship:{label:'Balada cristiana / worship',bpm:76,scale:'major',prog:[0,4,5,3],kick:[0,8],snare:[4,12],hat:[0,4,8,12],bass:[0,8],wave:'sine'},
+pop:{label:'Pop',bpm:112,scale:'major',prog:[0,4,5,3],kick:[0,8],snare:[4,12],hat:[0,2,4,6,8,10,12,14],bass:[0,4,8,12],wave:'triangle'},
+rock:{label:'Rock',bpm:120,scale:'major',prog:[0,3,4,3],kick:[0,8,10],snare:[4,12],hat:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],bass:[0,2,4,6,8,10,12,14],wave:'sawtooth'},
+edm:{label:'Electrónica / EDM',bpm:128,scale:'minor',prog:[0,5,2,6],kick:[0,4,8,12],snare:[4,12],hat:[2,6,10,14],bass:[2,6,10,14],wave:'sawtooth'},
+trap:{label:'Trap',bpm:140,scale:'minor',prog:[0,0,5,6],kick:[0,7,10],snare:[8],hat:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],bass:[0,7,10],wave:'square'},
+salsa:{label:'Salsa',bpm:100,scale:'major',prog:[0,3,4,3],kick:[0,6,8,14],snare:[0,3,6,10,12],hat:[0,2,4,6,8,10,12,14],bass:[3,6,11,14],wave:'triangle'},
+bachata:{label:'Bachata',bpm:125,scale:'minor',prog:[0,5,2,6],kick:[0,8],snare:[4,12],hat:[0,3,6,8,11,14],bass:[0,6,8,14],wave:'triangle'},
+merengue:{label:'Merengue',bpm:128,scale:'major',prog:[0,4,0,4],kick:[0,4,8,12],snare:[2,6,10,14],hat:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],bass:[0,4,8,12],wave:'square'},
+cumbia:{label:'Cumbia',bpm:100,scale:'major',prog:[0,3,4,3],kick:[0,8],snare:[4,12],hat:[2,6,10,14],bass:[0,6,8,14],wave:'triangle'},
+jazz:{label:'Jazz',bpm:110,scale:'dorian',prog:[1,4,0,5],kick:[0,8],snare:[4,12],hat:[0,3,6,8,11,14],bass:[0,4,8,12],wave:'sine',swing:.16},
+clasica:{label:'Clásica / cinematográfica',bpm:90,scale:'major',prog:[0,5,3,4],kick:[],snare:[],hat:[],bass:[0,8],wave:'sine'},
+lofi:{label:'Lo-fi',bpm:82,scale:'minor',prog:[0,3,5,4],kick:[0,10],snare:[4,12],hat:[0,2,4,6,8,10,12,14],bass:[0,8],wave:'sine',swing:.12},
+infantil:{label:'Infantil',bpm:105,scale:'major',prog:[0,3,4,0],kick:[0,8],snare:[4,12],hat:[0,4,8,12],bass:[0,4,8,12],wave:'triangle'},
+libre:{label:'Libre por descripción',bpm:100,scale:'major',prog:[0,4,5,3],kick:[0,8],snare:[4,12],hat:[0,2,4,6,8,10,12,14],bass:[0,4,8,12],wave:'triangle'}
+};
+function rngFrom(seed){let a=(seed>>>0)||12345;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function checkedValues(id){return Array.from(document.querySelectorAll('#'+id+' input:checked')).map(x=>x.value)}
+function readParams(){
+ const genre=$('genre').value||'pop';
+ return{idea:$('idea').value.trim()||'Canción sin título',lyrics:$('lyrics').value.trim(),genre,emotion:$('emotion').value,bpm:Math.round(clamp($('bpm').value,40,240)),key:clamp($('keySel').value,0,11),scale:$('scaleSel').value||'major',bars:clamp($('bars').value,4,32),energy:clamp($('energy').value,0,100),complexity:clamp($('complexity').value,0,100),seed:Math.trunc(Number($('seed').value)||20261221),structure:$('structure').value,instruments:checkedValues('instruments'),locks:checkedValues('locks')};
+}
+function effectiveGenre(p){
+ if(p.genre!=='libre')return GENRES[p.genre]||GENRES.pop;
+ const t=(p.idea+' '+p.lyrics).toLowerCase();
+ const map=[['reggaeton',['dembow','reggaet','urbano']],['worship',['cristian','worship','adoración','adoracion','dios']],['salsa',['salsa']],['bachata',['bachata']],['merengue',['merengue']],['cumbia',['cumbia']],['jazz',['jazz']],['clasica',['clásica','clasica','cinemat','orquesta']],['lofi',['lo-fi','lofi','relaj']],['infantil',['infantil','niño','nino']],['trap',['trap']],['edm',['electr','edm','techno']],['rock',['rock']]];
+ for(const [g,words] of map){if(words.some(w=>t.includes(w)))return GENRES[g]}
+ return GENRES.libre;
+}
+function degreeMidi(deg,key,scaleName,base){
+ const sc=SCALES[scaleName]||SCALES.major;const L=sc.length;const oct=Math.floor(deg/L);const idx=((deg%L)+L)%L;
+ return base+key+sc[idx]+12*oct;
+}
+function chordName(deg,p){
+ const root=degreeMidi(deg,p.key,p.scale,60);const third=degreeMidi(deg+2,p.key,p.scale,60)-root;
+ return NOTE_NAMES[((root%12)+12)%12]+(third===3?'m':third===4?'':'');
+}
+function compose(seed,p,base){
+ const rnd=rngFrom(seed);const g=effectiveGenre(p);const locks=new Set(p.locks||[]);
+ const pick=a=>a[Math.floor(rnd()*a.length)];
+ let chords=[];
+ if(base&&locks.has('chords')&&base.chords.length)chords=base.chords.slice(0,p.bars);
+ while(chords.length<p.bars){const i=chords.length;let d=g.prog[i%g.prog.length];if(i===p.bars-1&&rnd()<.35)d=4;else if(i>0&&rnd()<p.complexity/450)d=pick(g.prog);chords.push(d)}
+ let melody=[];
+ if(base&&locks.has('melody')&&base.melody.length)melody=JSON.parse(JSON.stringify(base.melody));
+ else{
+  let deg=7;const restP=.32-p.energy/500;const motif=[];
+  for(let bar=0;bar<p.bars;bar++){
+   for(let s=0;s<8;s++){
+    if(bar===0&&s<2&&p.genre==='worship')continue;
+    if(rnd()<restP)continue;
+    const repeat=bar%4===2&&motif.length&&rnd()<.55;
+    if(repeat){const m=motif[Math.min(s,motif.length-1)];if(m)melody.push({bar,step:s,deg:m.deg,dur:m.dur});continue}
+    deg+=pick([-2,-1,-1,0,1,1,2]);deg=clamp(deg,2,13);
+    if(s%4===0){const cd=chords[bar];const tones=[cd,cd+2,cd+4,cd+7,cd+9,cd+11];deg=tones.reduce((best,t)=>Math.abs(t-deg)<Math.abs(best-deg)?t:best,tones[0])}
+    const dur=rnd()<.28?2:1;const note={bar,step:s,deg,dur};melody.push(note);if(bar<1)motif.push(note);
+    if(dur===2)s++;
+   }
+  }
+ }
+ let bass=[];
+ if(base&&locks.has('bass')&&base.bass.length)bass=JSON.parse(JSON.stringify(base.bass));
+ else{for(let bar=0;bar<p.bars;bar++){for(const st of g.bass){bass.push({bar,step:st,deg:chords[bar]+(rnd()<.22?4:0)})}}}
+ let drums;
+ if(base&&locks.has('drums')&&base.drums)drums=JSON.parse(JSON.stringify(base.drums));
+ else{
+  drums={kick:g.kick.slice(),snare:g.snare.slice(),hat:g.hat.slice()};
+  const mut=p.complexity/100;
+  for(let s=0;s<16;s++){if(rnd()<mut*.10&&!drums.hat.includes(s))drums.hat.push(s);if(rnd()<mut*.05&&!drums.kick.includes(s)&&s%2===0)drums.kick.push(s)}
+  drums.hat.sort((a,b)=>a-b);drums.kick.sort((a,b)=>a-b);
+ }
+ const instruments=(base&&locks.has('instruments'))?base.instruments.slice():(p.instruments.length?p.instruments.slice():['melody','chords']);
+ const density=melody.length/Math.max(1,p.bars*8);
+ const score=Math.round((7.4+rnd()*1.6+(density>.45&&density<.9?.7:0)+(p.energy>35&&p.energy<90?.3:0))*10)/10;
+ return{seed,params:JSON.parse(JSON.stringify(p)),chords,melody,bass,drums,instruments,score:Math.min(9.9,score),rating:0,favorite:false,createdAt:new Date().toISOString()};
+}
+
+const state={variants:[],selected:0,history:[],favorites:[],round:0,autoTimer:null,best:null};
+function setStatus(msg){$('status').textContent=msg}
+function current(){return state.variants[state.selected]||null}
+function saveLocal(){try{localStorage.setItem('nexo-simulator-v1',JSON.stringify({params:readParams(),variants:state.variants,selected:state.selected,favorites:state.favorites}))}catch(e){}}
+function buildPrompt(v){
+ if(!v)return '';
+ const p=v.params;const g=GENRES[p.genre]||GENRES.pop;
+ const chords=v.chords.map(d=>chordName(d,p)).join(' – ');
+ return 'Crea una canción completa de '+g.label+', emoción '+p.emotion+', a '+p.bpm+' BPM, en '+NOTE_NAMES[p.key]+' '+SCALE_LABEL[p.scale]+', '+p.bars+' compases de simulación. Idea: '+p.idea+'. Estructura: '+p.structure+'. Acordes: '+chords+'. Instrumentos: '+v.instruments.join(', ')+'. Energía '+p.energy+'/100, complejidad '+p.complexity+'/100, semilla '+v.seed+'.'+(p.lyrics?' Letra/frase principal: '+p.lyrics:'')+' Mantén la melodía dentro de la escala, un coro memorable y una producción limpia, sin voces robóticas.';
+}
+function render(){
+ const box=$('variants');box.innerHTML='';
+ state.variants.forEach((v,i)=>{
+  const d=document.createElement('div');d.className='variant'+(i===state.selected?' sel':'');
+  const title=document.createElement('h3');title.textContent='Variante '+'ABC'[i]+(v.favorite?' ⭐':'')+' · semilla '+v.seed;
+  const sc=document.createElement('div');sc.className='score';sc.textContent=v.score.toFixed(1)+' / 10';
+  const info=document.createElement('p');info.className='small';info.textContent=(GENRES[v.params.genre]?GENRES[v.params.genre].label:v.params.genre)+' · '+v.params.bpm+' BPM · '+NOTE_NAMES[v.params.key]+' '+SCALE_LABEL[v.params.scale]+' · '+v.melody.length+' notas de melodía';
+  const row=document.createElement('div');row.className='row';
+  const choose=document.createElement('button');choose.textContent=i===state.selected?'✅ Elegida':'Elegir esta';choose.onclick=()=>{state.selected=i;render();setStatus('Variante '+'ABC'[i]+' elegida. Pulsa Reproducir o sigue simulando.')};
+  const play=document.createElement('button');play.className='green';play.textContent='▶️ Escuchar';play.onclick=()=>{state.selected=i;render();playCurrent()};
+  const rate=document.createElement('select');rate.setAttribute('aria-label','Tu puntuación');
+  rate.innerHTML='<option value="0">Tu nota…</option>'+[5,6,7,8,9,10].map(n=>'<option value="'+n+'">'+n+' / 10</option>').join('');
+  rate.value=String(v.rating||0);rate.onchange=()=>{v.rating=Number(rate.value);if(v.rating>=9){v.favorite=true;setStatus('⭐ ¡Casi logrado! Marcada favorita. Bloquea lo que te gusta y sigue simulando.')}saveLocal();render()};
+  row.append(choose,play,rate);d.append(title,sc,info,row);box.appendChild(d);
+ });
+ const v=current();
+ $('chordsOut').textContent=v?v.chords.map(d=>chordName(d,v.params)).join(' – '):'—';
+ $('promptOut').value=buildPrompt(v);
+ $('historyOut').textContent=state.history.length?state.history.slice(-8).map(h=>'#'+h.round+' semilla '+h.seed+' ('+h.score.toFixed(1)+')').join(' · '):'—';
+ renderGrid(-1);
+ saveLocal();
+}
+function renderGrid(nowStep){
+ const v=current();const out=$('gridOut');out.innerHTML='';if(!v)return;
+ [['Bombo',v.drums.kick],['Caja',v.drums.snare],['Charlestón',v.drums.hat]].forEach(([name,steps])=>{
+  const lab=document.createElement('div');lab.className='steplabel';lab.textContent=name;out.appendChild(lab);
+  const row=document.createElement('div');row.className='steps';
+  for(let s=0;s<16;s++){const c=document.createElement('div');c.className='step'+(steps.includes(s)?' on':'')+(s===nowStep?' now':'');c.textContent=String(s+1);row.appendChild(c)}
+  out.appendChild(row);
+ });
+}
+function generateRound(reason){
+ try{
+  const p=readParams();$('bpm').value=p.bpm;
+  const base=current();
+  state.round++;
+  state.variants=[0,1,2].map(i=>compose(p.seed+(state.round-1)*1009+i*7919,p,base));
+  let best=0;state.variants.forEach((v,i)=>{if(v.score>state.variants[best].score)best=i});
+  state.selected=best;
+  const bv=state.variants[best];
+  state.history.push({round:state.round,seed:bv.seed,score:bv.score});
+  if(!state.best||bv.score>state.best.score)state.best=bv;
+  render();
+  setStatus('✅ Simulación #'+state.round+' lista'+(reason?' ('+reason+')':'')+'. Mejor variante: '+'ABC'[best]+' con '+bv.score.toFixed(1)+'/10. Escúchala, puntúala, bloquea lo que te gusta y vuelve a simular.');
+  return bv;
+ }catch(err){
+  console.error(err);
+  try{const p=readParams();p.seed=12345;state.variants=[compose(12345,p,null)];state.selected=0;render();setStatus('🛟 Hubo un problema y el simulador se recuperó solo con una semilla segura. Ya puedes reproducir.')}catch(e2){setStatus('🛟 No se pudo generar. Revisa los valores y pulsa Generar otra vez.')}
+  return null;
+ }
+}
+function toggleAuto(){
+ if(state.autoTimer){clearInterval(state.autoTimer);state.autoTimer=null;$('autoBtn').textContent='🔁 Seguir simulando hasta lograrlo';setStatus('⏸️ Simulación automática detenida en la ronda #'+state.round+'. La mejor hasta ahora: '+(state.best?state.best.score.toFixed(1)+'/10, semilla '+state.best.seed:'—')+'.');return}
+ $('autoBtn').textContent='⏹️ Detener simulación automática';
+ setStatus('🔁 Simulando y simulando… generando rondas nuevas hasta que pulses Detener o marques una favorita.');
+ generateRound('automática');
+ state.autoTimer=setInterval(()=>{
+  const bv=generateRound('automática');
+  if(bv&&bv.score>=9.8){toggleAuto();setStatus('🏆 ¡Logrado! Variante con '+bv.score.toFixed(1)+'/10, semilla '+bv.seed+'. Escúchala y expórtala en WAV o MIDI.')}
+ },1400);
+}
+
+let AC=null,master=null,sources=[],playTimer=null,playStart=0,playingVariant=null,noiseBuffers=new WeakMap();
+function midiFreq(m){return 440*Math.pow(2,(m-69)/12)}
+function noiseBuffer(ctx){if(noiseBuffers.has(ctx))return noiseBuffers.get(ctx);const len=ctx.sampleRate;const buf=ctx.createBuffer(1,len,ctx.sampleRate);const ch=buf.getChannelData(0);for(let i=0;i<len;i++)ch[i]=Math.random()*2-1;noiseBuffers.set(ctx,buf);return buf}
+function tone(ctx,dest,freq,t,dur,type,vol,track){
+ const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
+ o.type=type||'sine';o.frequency.setValueAtTime(Math.max(20,freq),t);f.type='lowpass';f.frequency.value=5200;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.05,dur));
+ o.connect(f);f.connect(g);g.connect(dest);o.start(t);o.stop(t+Math.max(.06,dur)+.05);if(track)track.push(o);return o;
+}
+function noiseHit(ctx,dest,t,dur,vol,filterType,freq,track){
+ const src=ctx.createBufferSource();src.buffer=noiseBuffer(ctx);src.loop=true;
+ const f=ctx.createBiquadFilter();f.type=filterType;f.frequency.value=freq;
+ const g=ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ src.connect(f);f.connect(g);g.connect(dest);src.start(t);src.stop(t+dur+.03);if(track)track.push(src);
+}
+function kick(ctx,dest,t,vol,track){const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(g);g.connect(dest);o.start(t);o.stop(t+.25);if(track)track.push(o)}
+function scheduleVariant(ctx,dest,v,startAt,opts){
+ opts=opts||{};const p=v.params;const g=effectiveGenre(p);const stepDur=60/p.bpm/4;const barDur=stepDur*16;const swing=g.swing||0;const track=opts.track||null;
+ const energy=.55+p.energy/130;
+ for(let bar=0;bar<p.bars;bar++){
+  const bt=startAt+bar*barDur;const cd=v.chords[bar%p.bars]||0;
+  const section=bar===0?.75:(bar>=p.bars-1?.85:1);
+  if(v.instruments.includes('chords')||v.instruments.includes('pad')){
+   [0,2,4].forEach(off=>{const m=degreeMidi(cd+off,p.key,p.scale,48);tone(ctx,dest,midiFreq(m),bt,barDur*.96,'triangle',.055*energy*section,track)});
+  }
+  if(v.instruments.includes('arp')){for(let s=0;s<8;s++){const off=[0,2,4,7][s%4];const m=degreeMidi(cd+off,p.key,p.scale,60);tone(ctx,dest,midiFreq(m),bt+s*stepDur*2,stepDur*1.7,'sine',.07*energy,track)}}
+  if(v.instruments.includes('drums')){
+   v.drums.kick.forEach(s=>kick(ctx,dest,bt+s*stepDur,.5*energy*section,track));
+   v.drums.snare.forEach(s=>{noiseHit(ctx,dest,bt+s*stepDur,.13,.20*energy,'bandpass',1800,track);tone(ctx,dest,190,bt+s*stepDur,.07,'triangle',.07,track)});
+   v.drums.hat.forEach(s=>noiseHit(ctx,dest,bt+s*stepDur+(s%2?swing*stepDur:0),.045,.075*energy,'highpass',7500,track));
+  }
+  if(opts.metronome){for(let b=0;b<4;b++)tone(ctx,dest,b===0?1560:1040,bt+b*stepDur*4,.05,'sine',.10,track)}
+ }
+ if(v.instruments.includes('bass'))v.bass.forEach(n=>{const m=degreeMidi(n.deg,p.key,p.scale,36);tone(ctx,dest,midiFreq(m),startAt+(n.bar*16+n.step)*stepDur,stepDur*2.6,'sine',.24*energy,track)});
+ if(v.instruments.includes('melody'))v.melody.forEach(n=>{const m=degreeMidi(n.deg,p.key,p.scale,60);const t=startAt+(n.bar*16+n.step*2)*stepDur+(n.step%2?swing*stepDur:0);tone(ctx,dest,midiFreq(m),t,stepDur*2*n.dur*.92,g.wave||'triangle',.15*energy,track)});
+ return p.bars*barDur;
+}
+function ensureAudio(){
+ if(AC&&AC.state!=='closed'){if(AC.state==='suspended')AC.resume();return AC}
+ const Ctx=window.AudioContext||window.webkitAudioContext;
+ if(!Ctx)throw new Error('Web Audio no disponible');
+ AC=new Ctx();const comp=AC.createDynamicsCompressor();master=AC.createGain();master.gain.value=clamp($('volume').value,0,100)/100*.9;
+ master.connect(comp);comp.connect(AC.destination);return AC;
+}
+function stopPlayback(silent){
+ sources.forEach(s=>{try{s.stop()}catch(e){}});sources=[];
+ if(playTimer){clearInterval(playTimer);playTimer=null}
+ playingVariant=null;renderGrid(-1);
+ if(!silent){$('progress').textContent='Detenido.';setStatus('⏹️ Reproducción detenida. Puedes generar otra variante o reproducir de nuevo.')}
+}
+async function playCurrent(){
+ try{
+  const v=current()||generateRound();if(!v)return;
+  stopPlayback(true);ensureAudio();await AC.resume();
+  playingVariant=v;playStart=AC.currentTime+.09;
+  const dur=scheduleVariant(AC,master,v,playStart,{metronome:$('metronome').checked,track:sources});
+  setStatus('▶️ Reproduciendo variante '+'ABC'[state.selected]+' · semilla '+v.seed+' · '+v.params.bpm+' BPM.');
+  playTimer=setInterval(()=>{
+   const elapsed=AC.currentTime-playStart;
+   if(elapsed>=dur){stopPlayback(true);$('progress').textContent='Terminó la simulación.';if($('loop').checked){playCurrent()}else setStatus('✅ Terminó. ¿Te gusta? Márcala favorita, bloquea lo bueno o sigue simulando.');return}
+   const stepDur=60/v.params.bpm/4;const total=Math.floor(elapsed/stepDur);const bar=Math.floor(total/16)+1;const step=total%16;
+   $('progress').textContent='Compás '+bar+' de '+v.params.bars+' · paso '+(step+1)+' de 16 · '+Math.max(0,Math.ceil(dur-elapsed))+' s restantes';
+   renderGrid(step);
+  },110);
+ }catch(err){console.error(err);setStatus('🛟 El audio no arrancó. Pulsa «Reiniciar audio» y luego Reproducir: tu simulación sigue guardada.')}
+}
+async function resetAudio(){
+ try{stopPlayback(true);if(AC&&AC.state!=='closed')await AC.close()}catch(e){}
+ AC=null;master=null;sources=[];setStatus('🛟 Audio reiniciado. Pulsa Reproducir para escuchar tu simulación.');$('progress').textContent='Audio listo.';
+}
+
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+function fileBase(v){return 'nexo-simulacion-'+v.params.genre+'-'+v.seed}
+async function exportWav(){
+ try{
+  const v=current()||generateRound();if(!v)return;setStatus('⏳ Creando tu WAV en el navegador…');
+  const stepDur=60/v.params.bpm/4;const dur=v.params.bars*16*stepDur+.4;const sr=44100;
+  const off=new OfflineAudioContext(2,Math.ceil(dur*sr),sr);const comp=off.createDynamicsCompressor();const gain=off.createGain();gain.gain.value=.9;gain.connect(comp);comp.connect(off.destination);
+  scheduleVariant(off,gain,v,.05,{});
+  const buf=await off.startRendering();
+  const len=buf.length;const bytes=44+len*4;const ab=new ArrayBuffer(bytes);const dv=new DataView(ab);
+  const wstr=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
+  wstr(0,'RIFF');dv.setUint32(4,bytes-8,true);wstr(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,2,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*4,true);dv.setUint16(32,4,true);dv.setUint16(34,16,true);wstr(36,'data');dv.setUint32(40,len*4,true);
+  const L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):L;
+  for(let i=0;i<len;i++){const o=44+i*4;dv.setInt16(o,clamp(L[i],-1,1)*32767,true);dv.setInt16(o+2,clamp(R[i],-1,1)*32767,true)}
+  download(new Blob([ab],{type:'audio/wav'}),fileBase(v)+'.wav');
+  setStatus('⬇️ WAV descargado: '+fileBase(v)+'.wav');
+ }catch(err){console.error(err);setStatus('🛟 No se pudo crear el WAV. Prueba con 8 compases o descarga el MIDI/JSON.')}
+}
+function exportMidi(){
+ try{
+  const v=current()||generateRound();if(!v)return;const p=v.params;const tpq=480,step=tpq/4;
+  const events=[];const add=(tick,bytes)=>events.push({tick,bytes});
+  const note=(start,dur,ch,midi,vel)=>{add(start,[0x90|ch,midi,vel]);add(start+dur,[0x80|ch,midi,0])};
+  if(v.instruments.includes('melody'))v.melody.forEach(n=>note((n.bar*16+n.step*2)*step,step*2*n.dur*.92,0,degreeMidi(n.deg,p.key,p.scale,60),96));
+  if(v.instruments.includes('bass'))v.bass.forEach(n=>note((n.bar*16+n.step)*step,step*2.4,1,degreeMidi(n.deg,p.key,p.scale,36),90));
+  if(v.instruments.includes('chords')||v.instruments.includes('pad'))v.chords.forEach((cd,bar)=>[0,2,4].forEach(off=>note(bar*16*step,step*15,2,degreeMidi(cd+off,p.key,p.scale,48),58)));
+  if(v.instruments.includes('drums')){for(let bar=0;bar<p.bars;bar++){v.drums.kick.forEach(s=>note((bar*16+s)*step,step*.8,9,36,110));v.drums.snare.forEach(s=>note((bar*16+s)*step,step*.8,9,38,100));v.drums.hat.forEach(s=>note((bar*16+s)*step,step*.4,9,42,70))}}
+  events.sort((a,b)=>a.tick-b.tick||a.bytes[0]-b.bytes[0]);
+  const track=[];const vlq=n=>{const out=[n&127];n>>=7;while(n){out.unshift((n&127)|128);n>>=7}return out};
+  const tempo=Math.round(60000000/p.bpm);
+  track.push(0,0xFF,0x51,3,(tempo>>16)&255,(tempo>>8)&255,tempo&255);
+  let last=0;events.forEach(e=>{track.push(...vlq(e.tick-last),...e.bytes);last=e.tick});
+  track.push(0,0xFF,0x2F,0);
+  const head=[0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,(tpq>>8)&255,tpq&255,0x4D,0x54,0x72,0x6B,(track.length>>>24)&255,(track.length>>>16)&255,(track.length>>>8)&255,track.length&255];
+  download(new Blob([new Uint8Array([...head,...track])],{type:'audio/midi'}),fileBase(v)+'.mid');
+  setStatus('⬇️ MIDI descargado: '+fileBase(v)+'.mid');
+ }catch(err){console.error(err);setStatus('🛟 No se pudo crear el MIDI. Descarga el JSON para guardar tu simulación.')}
+}
+function exportJson(){const v=current()||generateRound();if(!v)return;download(new Blob([JSON.stringify({app:'NEXO MUSIC FORGE — Simulador de música',variant:v,prompt:buildPrompt(v)},null,2)],{type:'application/json'}),fileBase(v)+'.json');setStatus('⬇️ Proyecto JSON descargado.')}
+async function copyPrompt(){
+ const v=current()||generateRound();if(!v)return;$('promptOut').value=buildPrompt(v);
+ try{await navigator.clipboard.writeText($('promptOut').value);setStatus('📋 Prompt final copiado. Pégalo en tu generador externo favorito.')}
+ catch(e){$('promptOut').select();document.execCommand('copy');setStatus('📋 Prompt seleccionado y copiado.')}
+}
+function applyParams(p){
+ if(!p)return;
+ ['idea','lyrics','genre','emotion','bpm','scaleSel','bars','energy','complexity','seed','structure'].forEach(id=>{const key=id==='scaleSel'?'scale':id;if(p[key]!==undefined&&$(id))$(id).value=p[key]});
+ if(p.key!==undefined)$('keySel').value=String(p.key);
+ if(Array.isArray(p.instruments))document.querySelectorAll('#instruments input').forEach(x=>x.checked=p.instruments.includes(x.value));
+ $('energyVal').textContent=$('energy').value;$('complexityVal').textContent=$('complexity').value;
+}
+function init(){
+ NOTE_NAMES.forEach((n,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=n;$('keySel').appendChild(o)});
+ $('keySel').value='0';
+ try{const saved=JSON.parse(localStorage.getItem('nexo-simulator-v1')||'null');if(saved){applyParams(saved.params);if(Array.isArray(saved.variants)&&saved.variants.length){state.variants=saved.variants;state.selected=clamp(saved.selected||0,0,state.variants.length-1)}if(Array.isArray(saved.favorites))state.favorites=saved.favorites}}catch(e){}
+ $('genre').addEventListener('change',()=>{const g=GENRES[$('genre').value];if(g){$('bpm').value=g.bpm;$('scaleSel').value=g.scale}saveLocal()});
+ $('energy').addEventListener('input',e=>$('energyVal').textContent=e.target.value);
+ $('complexity').addEventListener('input',e=>$('complexityVal').textContent=e.target.value);
+ $('dice').onclick=()=>{$('seed').value=String(Math.floor(Math.random()*900000000)+1000);generateRound('semilla nueva')};
+ $('genBtn').onclick=()=>generateRound();
+ $('playBtn').onclick=playCurrent;
+ $('pauseBtn').onclick=async()=>{try{ensureAudio();if(AC.state==='running'){await AC.suspend();setStatus('⏸️ Pausado. Pulsa Pausar / continuar para seguir.')}else{await AC.resume();setStatus('▶️ Continuando…')}}catch(e){setStatus('🛟 Pulsa Reiniciar audio y luego Reproducir.')}};
+ $('stopBtn').onclick=()=>stopPlayback(false);
+ $('autoBtn').onclick=toggleAuto;
+ $('resetAudioBtn').onclick=resetAudio;
+ $('favBtn').onclick=()=>{const v=current();if(!v)return;v.favorite=true;if(!state.favorites.some(f=>f.seed===v.seed))state.favorites.push(JSON.parse(JSON.stringify(v)));render();setStatus('⭐ Variante favorita guardada (semilla '+v.seed+'). Bloquea lo que te gusta y sigue simulando para mejorarla.')};
+ $('undoBtn').onclick=()=>{if(state.history.length<2){setStatus('↩️ Todavía no hay una simulación anterior.');return}state.history.pop();const prev=state.history[state.history.length-1];$('seed').value=String(prev.seed);state.round=Math.max(0,prev.round-1);generateRound('deshacer')};
+ $('volume').addEventListener('input',e=>{if(master)master.gain.value=clamp(e.target.value,0,100)/100*.9});
+ $('wavBtn').onclick=exportWav;$('midiBtn').onclick=exportMidi;$('jsonBtn').onclick=exportJson;$('copyPromptBtn').onclick=copyPrompt;
+ document.querySelectorAll('input,select,textarea').forEach(el=>el.addEventListener('change',saveLocal));
+ if(state.variants.length){render();setStatus('✅ Proyecto recuperado de este navegador. Pulsa Reproducir o genera variantes nuevas.')}else generateRound('primera simulación');
+ window.NEXO_SIM={compose,generateRound,state,GENRES,SCALES};
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+</script>
+</body>
+</html>
