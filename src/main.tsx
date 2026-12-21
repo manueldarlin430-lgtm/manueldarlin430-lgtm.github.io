@@ -25,6 +25,7 @@ async function instalarEnOtroTelefono() {
 
 function Root() {
   const [hash, setHash] = useState(() => window.location.hash);
+  const [menuAbierto, setMenuAbierto] = useState(false);
   useEffect(() => {
     const onChange = () => setHash(window.location.hash);
     window.addEventListener('hashchange', onChange);
@@ -35,9 +36,17 @@ function Root() {
   return (
     <>
       <App />
-      <button type="button" onClick={instalarEnOtroTelefono} style={{...pill, bottom: 110, border: 0, cursor: 'pointer'}}>📲 Instalar en otro teléfono</button>
-      <a href="#efectos" style={{...pill, bottom: 62}}>🔊 Efectos de sonido</a>
-      <a href="#generadores" style={{...pill, bottom: 14}}>🎨 Generadores gratis</a>
+      <div style={{position: 'fixed', right: 14, bottom: 84, zIndex: 9999, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8}}>
+        {menuAbierto && (
+          <nav aria-label="Más opciones" style={{display: 'flex', flexDirection: 'column', gap: 6, background: 'rgba(23,16,43,.97)', border: '1px solid #7c3aed', borderRadius: 16, padding: 8, boxShadow: '0 12px 32px rgba(0,0,0,.5)'}}>
+            <a href="./nexo-unido.html" style={{...pill, position: 'static', textAlign: 'left'}}>🎬🎵 NEXO UNIDO: video + música</a>
+            <button type="button" onClick={() => {setMenuAbierto(false); void instalarEnOtroTelefono();}} style={{...pill, position: 'static', textAlign: 'left', border: 0, cursor: 'pointer'}}>📲 Instalar en otro teléfono</button>
+      <a href="#efectos" onClick={() => setMenuAbierto(false)} style={{...pill, position: 'static', textAlign: 'left'}}>🔊 Efectos de sonido</a>
+      <a href="#generadores" onClick={() => setMenuAbierto(false)} style={{...pill, position: 'static', textAlign: 'left'}}>🎨 Generadores gratis</a>
+          </nav>
+        )}
+        <button type="button" aria-expanded={menuAbierto} aria-label={menuAbierto ? 'Cerrar menú de opciones' : 'Abrir menú de opciones'} onClick={() => setMenuAbierto((abierto) => !abierto)} style={{...pill, position: 'static', border: 0, cursor: 'pointer', padding: '9px 13px'}}>{menuAbierto ? '✕ Cerrar' : '☰ Más'}</button>
+      </div>
     </>
   );
 }
