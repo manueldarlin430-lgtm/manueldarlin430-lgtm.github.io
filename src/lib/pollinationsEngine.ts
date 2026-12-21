@@ -20,7 +20,7 @@ export const POLLINATIONS_HONESTY_NOTE =
   'Gratis sin clave: aprox. 1 imagen cada 45 segundos; generar todas tarda unos minutos. La consistencia se refuerza con ficha fija, estilo fijo y semilla fija; puede variar ligeramente entre cuadros.';
 
 export const CHARACTER_CONSISTENCY_CLAUSE =
-  'same character design in every frame, identical face, identical hairstyle, identical outfit and colors, do not redesign the character, no outfit change, no extra characters';
+  'same character design in every frame, identical face, identical hairstyle, identical outfit and colors, do not redesign the character, no outfit change, no extra characters, ultra sharp, crisp focus, highly detailed, clean sharp lineart, detailed eyes, no blur, no soft focus';
 
 export const WORLD_CONSISTENCY_CLAUSE =
   'same location design and same world in every frame';
@@ -219,9 +219,9 @@ export function getFrameAspect(frame: CanvasFrame): '16:9' | '9:16' | '1:1' {
 
 export function getFrameDimensions(frame: CanvasFrame): PollinationsDimensions {
   const aspect = getFrameAspect(frame);
-  if (aspect === '9:16') return { width: 576, height: 1024, aspectLabel: '9:16' };
+  if (aspect === '9:16') return { width: 720, height: 1280, aspectLabel: '9:16' };
   if (aspect === '1:1') return { width: 1024, height: 1024, aspectLabel: '1:1' };
-  return { width: 1024, height: 576, aspectLabel: '16:9' };
+  return { width: 1280, height: 720, aspectLabel: '16:9' };
 }
 
 function cleanText(val?: string, maxLen = 220): string {
@@ -248,7 +248,7 @@ function formatCharacterMasterLock(char: CharacterData): string {
   if (colors) parts.push(`colors: ${colors}`);
   const traits = cleanText(lk?.fixedTraits, 100);
   if (traits) parts.push(`fixed traits: ${traits}`);
-  return parts.join(', ');
+  const cues = `${char.role || ''} ${lk?.voice || ''} ${char.appearance || ''} ${clothing} ${hair}`.toLowerCase(); const esFemenino = /femenin|heroina|heroína|falda|vestido|blusa|chica|mujer|melena|cabello largo|pelo largo/.test(cues); parts.unshift(esFemenino ? '1girl, female character, young woman' : '1boy, MALE PROTAGONIST, young man, masculine face, short hair, flat chest, NOT a girl, NOT feminine'); return parts.join(', ');
 }
 
 function stripDuplicateLocksFromAction(rawPrompt: string): string {
