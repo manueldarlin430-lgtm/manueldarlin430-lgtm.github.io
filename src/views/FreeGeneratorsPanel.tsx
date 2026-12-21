@@ -179,7 +179,7 @@ export default function FreeGeneratorsPanel() {
             Semilla (consistencia)
             <input style={input} type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value) || 0)} />
           </label>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <label>Clave gratuita de AI Horde (opcional, solo se guarda en tu navegador; sin ella la cola anónima puede ser larga). Consíguela gratis en aihorde.net<input style={input} type="password" placeholder="Pega tu clave de AI Horde (opcional)" defaultValue={localStorage.getItem('nexoverse-horde-key') || ''} onChange={(e) => localStorage.setItem('nexoverse-horde-key', e.target.value.trim())} /></label><div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button style={btn} onClick={handleGenerate} disabled={busy}>Generar imagen</button>
             <button style={btnGhost} onClick={handleTestAll} disabled={busy}>Probar todos con eclipse</button>
             {busy && <button style={{ ...btn, background: '#b91c1c' }} onClick={handleStop}>Detener</button>}
