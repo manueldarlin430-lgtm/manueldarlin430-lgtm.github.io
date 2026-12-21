@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Clapperboard } from 'lucide-react';
+import { getSessionVerifiedImageUrl } from '../lib/pollinationsEngine';
 
 const SLATE_GRADIENTS = [
   'from-[#1E2E5C] via-[#1C1B44] to-[#4A2C1B]',
@@ -48,11 +49,13 @@ export function StoryboardVisual({
   const grad = SLATE_GRADIENTS[idx];
   const glow = GLOW_ACCENTS[idx];
 
-  if (imageUrl && !failed) {
+  const displaySrc = imageUrl ? getSessionVerifiedImageUrl(imageUrl) : undefined;
+
+  if (displaySrc && !failed) {
     return (
       <div className={`relative w-full overflow-hidden bg-[#18203A] ${aspectClass} ${className}`}>
         <img
-          src={imageUrl}
+          src={displaySrc}
           alt={alt}
           referrerPolicy="no-referrer"
           loading="lazy"

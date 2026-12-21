@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { WorldPropagationBanner } from '../components/WorldPropagationBanner';
 import {
@@ -43,10 +43,15 @@ import { buildFramesFromStory, formatDuration, uid } from '../lib/storyGenerator
 import { copyToClipboard } from '../lib/exportUtils';
 import {
   POLLINATIONS_HONESTY_NOTE,
+  POLLINATIONS_MAX_AUTO_RETRIES,
+  POLLINATIONS_RATE_LIMIT_HONESTY_NOTE,
+  POLLINATIONS_RATE_LIMIT_MESSAGE,
+  PollinationsError,
   buildConsistentPollinationsPrompt,
   generateFrameImageWithRetry,
   getFrameAspect,
   getFrameDimensions,
+  getPollinationsCooldownRemainingSec,
   getProjectBaseSeed,
 } from '../lib/pollinationsEngine';
 import { StoryboardVisual } from '../components/StoryboardVisual';
@@ -100,12 +105,23 @@ export function InfiniteCanvasView({
   const [lockNotice, setLockNotice] = useState<string | null>(null);
   const [generatingFrameId, setGeneratingFrameId] = useState<string | null>(null);
   const [frameGenError, setFrameGenError] = useState<Record<string, string>>({});
+  const [frameGenStatus, setFrameGenStatus] = useState<string | null>(null);
+  const [cooldownSec, setCooldownSec] = useState<number>(() => getPollinationsCooldownRemainingSec());
+  const [countdownLabel, setCountdownLabel] = useState<string | null>(null);
   const [showConsistencyPrompt, setShowConsistencyPrompt] = useState(false);
   const [batchRunning, setBatchRunning] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number; currentTitle: string } | null>(null);
   const [batchNotice, setBatchNotice] = useState<string | null>(null);
   const batchCancelRef = useRef(false);
+  const activeAbortRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const sync = () => setCooldownSec(getPollinationsCooldownRemainingSec());
+    sync();
+    const timer = window.setInterval(sync, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const isPlayerVisible = playerOpen || externalVideoOpen || episodePlayerOpen;
   const projectBaseSeed = useMemo(() => getProjectBaseSeed(project), [project]);
@@ -281,9 +297,33 @@ export function InfiniteCanvasView({
     }
   };
 
+  const handleStopGeneration = () => {
+    batchCancelRef.current = true;
+    activeAbortRef.current?.abort();
+    activeAbortRef.current = null;
+  };
+
   const handleGenerateSingleFrame = async (frame: CanvasFrame, isRegenerate: boolean) => {
     if (generatingFrameId || batchRunning) return;
+
+    // Si Daniel pulsa Generar antes de tiempo, mostrar la cuenta regresiva en vez de disparar la petición
+    const remaining = getPollinationsCooldownRemainingSec();
+    if (remaining > 0) {
+      setCooldownSec(remaining);
+      setFrameGenStatus(`Siguiente imagen en ${remaining} s…`);
+      setFrameGenError((prev) => ({
+        ...prev,
+        [frame.id]: `${POLLINATIONS_RATE_LIMIT_MESSAGE} Podrás generar en ${remaining} s.`,
+      }));
+      return;
+    }
+
+    batchCancelRef.current = false;
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
     setGeneratingFrameId(frame.id);
+    setFrameGenStatus('Verificando respuesta real de Pollinations… puede tardar.');
+    setCountdownLabel(null);
     setFrameGenError((prev) => {
       const next = { ...prev };
       delete next[frame.id];
@@ -292,7 +332,41 @@ export function InfiniteCanvasView({
 
     try {
       const baseSeed = getProjectBaseSeed(project);
-      const res = await generateFrameImageWithRetry(project, frame, { isRegenerate });
+      const res = await generateFrameImageWithRetry(project, frame, {
+        isRegenerate,
+        maxAttempts: POLLINATIONS_MAX_AUTO_RETRIES,
+        signal: controller.signal,
+        isCancelled: () => batchCancelRef.current,
+        onAttemptStart: (attemptNum, maxAttempts) => {
+          setCountdownLabel(null);
+          setFrameGenStatus(
+            attemptNum === 1
+              ? 'Generando y verificando imagen real con Pollinations…'
+              : `Reintentando automáticamente (${attemptNum} de ${maxAttempts}) con la misma semilla y prompt…`
+          );
+        },
+        onCountdown: (sec, reason, attemptNum) => {
+          setCooldownSec(sec);
+          if (sec > 0) {
+            const label =
+              reason === 'retry'
+                ? `Siguiente imagen en ${sec} s… (reintento automático ${attemptNum} de ${POLLINATIONS_MAX_AUTO_RETRIES})`
+                : `Siguiente imagen en ${sec} s…`;
+            setCountdownLabel(label);
+            setFrameGenStatus(`${POLLINATIONS_RATE_LIMIT_MESSAGE} ${label}`);
+          } else {
+            setCountdownLabel(null);
+          }
+        },
+        onAttemptFailed: (attemptNum, maxAttempts, message, willRetry) => {
+          setFrameGenError((prev) => ({
+            ...prev,
+            [frame.id]: willRetry
+              ? `${message} (Intento ${attemptNum} de ${maxAttempts} falló; esperando para reintentar con la misma semilla.)`
+              : message,
+          }));
+        },
+      });
       onUpdateProject((p) => ({
         ...p,
         updatedAt: new Date().toISOString(),
@@ -310,23 +384,39 @@ export function InfiniteCanvasView({
             : f
         ),
       }));
+      setCooldownSec(getPollinationsCooldownRemainingSec());
+      setFrameGenError((prev) => {
+        const next = { ...prev };
+        delete next[frame.id];
+        return next;
+      });
       setLockNotice(
         isRegenerate
-          ? `Nueva versión guardada para cuadro #${frame.order} (semilla ${res.seed}, intento #${res.attempt}${res.retried ? ', cargó tras reintento' : ''}).`
-          : `Imagen real guardada para cuadro #${frame.order} (semilla fija ${res.seed}${res.retried ? ', cargó tras reintento' : ''}).`
+          ? `Nueva versión validada y guardada para cuadro #${frame.order} (semilla ${res.seed}, versión +${res.attempt}${res.retried ? `, intento ${res.attemptsUsed}` : ''}).`
+          : `Imagen real validada y guardada para cuadro #${frame.order} (semilla fija ${res.seed}${res.retried ? `, intento ${res.attemptsUsed}` : ''}).`
       );
-      window.setTimeout(() => setLockNotice(null), 4000);
+      window.setTimeout(() => setLockNotice(null), 4500);
     } catch (err) {
+      if (err instanceof PollinationsError && err.kind === 'cancelled') {
+        setLockNotice('Generación detenida por ti. No se guardó ningún aviso en el cuadro.');
+        window.setTimeout(() => setLockNotice(null), 3500);
+        return;
+      }
       const msg =
         err instanceof Error
           ? err.message
-          : 'No se pudo cargar la imagen desde Pollinations. Intenta de nuevo en unos segundos.';
+          : POLLINATIONS_RATE_LIMIT_MESSAGE;
       setFrameGenError((prev) => ({
         ...prev,
-        [frame.id]: `${msg} (Ya se reintentó una vez automáticamente).`,
+        [frame.id]: msg,
       }));
+      setCooldownSec(getPollinationsCooldownRemainingSec());
     } finally {
+      activeAbortRef.current = null;
+      batchCancelRef.current = false;
       setGeneratingFrameId(null);
+      setFrameGenStatus(null);
+      setCountdownLabel(null);
     }
   };
 
@@ -339,8 +429,11 @@ export function InfiniteCanvasView({
     }
 
     batchCancelRef.current = false;
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
     setBatchRunning(true);
     setBatchNotice(null);
+    setCountdownLabel(null);
     const baseSeed = getProjectBaseSeed(project);
     let okCount = 0;
     let failCount = 0;
@@ -351,8 +444,44 @@ export function InfiniteCanvasView({
       setBatchProgress({ done: i, total: queue.length, currentTitle: `#${frame.order} ${frame.title}` });
       setGeneratingFrameId(frame.id);
       try {
-        const res = await generateFrameImageWithRetry(project, frame, { isRegenerate: false });
+        const res = await generateFrameImageWithRetry(project, frame, {
+          isRegenerate: false,
+          maxAttempts: POLLINATIONS_MAX_AUTO_RETRIES,
+          signal: controller.signal,
+          isCancelled: () => batchCancelRef.current,
+          onAttemptStart: (attemptNum, maxAttempts) => {
+            setCountdownLabel(null);
+            setFrameGenStatus(
+              `Cuadro #${frame.order}: intento ${attemptNum} de ${maxAttempts} (semilla ${baseSeed + (frame.imageAttempt || 0)})…`
+            );
+          },
+          onCountdown: (sec, reason, attemptNum) => {
+            setCooldownSec(sec);
+            if (sec > 0) {
+              setCountdownLabel(
+                reason === 'retry'
+                  ? `Siguiente imagen en ${sec} s… (reintento ${attemptNum} de ${POLLINATIONS_MAX_AUTO_RETRIES} para #${frame.order})`
+                  : `Siguiente imagen en ${sec} s…`
+              );
+            } else {
+              setCountdownLabel(null);
+            }
+          },
+          onAttemptFailed: (attemptNum, maxAttempts, message, willRetry) => {
+            setFrameGenError((prev) => ({
+              ...prev,
+              [frame.id]: willRetry
+                ? `${message} (Intento ${attemptNum} de ${maxAttempts}; esperando para reintentar.)`
+                : message,
+            }));
+          },
+        });
         okCount += 1;
+        setFrameGenError((prev) => {
+          const next = { ...prev };
+          delete next[frame.id];
+          return next;
+        });
         onUpdateProject((p) => ({
           ...p,
           updatedAt: new Date().toISOString(),
@@ -371,24 +500,31 @@ export function InfiniteCanvasView({
           ),
         }));
       } catch (err) {
+        if (err instanceof PollinationsError && err.kind === 'cancelled') {
+          break;
+        }
         failCount += 1;
-        const msg = err instanceof Error ? err.message : 'Error al generar imagen.';
+        const msg = err instanceof Error ? err.message : POLLINATIONS_RATE_LIMIT_MESSAGE;
         setFrameGenError((prev) => ({
           ...prev,
-          [frame.id]: `${msg} (Ya se reintentó una vez automáticamente).`,
+          [frame.id]: msg,
         }));
       }
       setBatchProgress({ done: i + 1, total: queue.length, currentTitle: `#${frame.order} ${frame.title}` });
     }
 
     const stopped = batchCancelRef.current;
+    activeAbortRef.current = null;
     batchCancelRef.current = false;
     setGeneratingFrameId(null);
     setBatchRunning(false);
+    setFrameGenStatus(null);
+    setCountdownLabel(null);
+    setCooldownSec(getPollinationsCooldownRemainingSec());
     setBatchNotice(
       stopped
-        ? `Generación detenida: ${okCount} guardada(s), ${failCount} con error.`
-        : `Lote finalizado: ${okCount} imagen(es) guardada(s) con Pollinations (semilla fija ${baseSeed})${failCount > 0 ? `, ${failCount} fallida(s)` : ''}.`
+        ? `Generación detenida: ${okCount} validada(s) y guardada(s), ${failCount} con error. No se guardó ningún aviso.`
+        : `Lote finalizado: ${okCount} imagen(es) real(es) guardada(s) con Pollinations (semilla fija ${baseSeed})${failCount > 0 ? `, ${failCount} fallida(s)` : ''}.`
     );
   };
 
@@ -442,9 +578,7 @@ export function InfiniteCanvasView({
           ) : (
             <button
               type="button"
-              onClick={() => {
-                batchCancelRef.current = true;
-              }}
+              onClick={handleStopGeneration}
               className="flex min-h-[46px] items-center gap-2 rounded-xl border border-[#FCA5A5]/50 bg-[#3B1219] px-5 text-sm font-semibold text-[#FECACA]"
             >
               <Square className="h-4 w-4" />
@@ -631,18 +765,26 @@ export function InfiniteCanvasView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span>
             <strong className="text-[#7BE0B2]">Pollinations gratis (sin clave ni tarjeta):</strong>{' '}
-            {POLLINATIONS_HONESTY_NOTE}
+            {POLLINATIONS_RATE_LIMIT_HONESTY_NOTE}
           </span>
           <span className="font-mono-num shrink-0 rounded-lg bg-[#0B0E1E] px-2.5 py-1 text-[11px] text-[#FDE6A8]">
             Semilla fija del proyecto: #{projectBaseSeed}
           </span>
         </div>
+        {cooldownSec > 0 && !batchRunning && !generatingFrameId && (
+          <p className="font-mono-num text-[11px] font-semibold text-[#FDE6A8]">
+            Siguiente imagen en {cooldownSec} s… (pausa automática para evitar avisos de límite)
+          </p>
+        )}
         {batchRunning && batchProgress && (
           <div className="space-y-1.5 pt-1">
-            <div className="flex items-center justify-between gap-2 text-[11px] text-[#FDE6A8]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#FDE6A8]">
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Generando {Math.min(batchProgress.done + 1, batchProgress.total)} de {batchProgress.total} ({batchProgress.currentTitle})… puede tardar
+                {countdownLabel
+                  ? `${countdownLabel} · (${batchProgress.done} de ${batchProgress.total})`
+                  : frameGenStatus ||
+                    `Generando ${Math.min(batchProgress.done + 1, batchProgress.total)} de ${batchProgress.total} (${batchProgress.currentTitle})…`}
               </span>
               <span className="font-mono-num">
                 {Math.round((batchProgress.done / Math.max(1, batchProgress.total)) * 100)}%
@@ -1094,7 +1236,12 @@ export function InfiniteCanvasView({
                         {isGenThis ? (
                           <>
                             <Loader2 className="h-4 w-4 animate-spin" />
-                            Generando imagen… puede tardar
+                            {countdownLabel || 'Generando imagen… puede tardar'}
+                          </>
+                        ) : cooldownSec > 0 ? (
+                          <>
+                            <RefreshCw className="h-4 w-4" />
+                            Siguiente imagen en {cooldownSec} s…
                           </>
                         ) : editingFrame.imageUrl ? (
                           <>
@@ -1108,6 +1255,17 @@ export function InfiniteCanvasView({
                           </>
                         )}
                       </button>
+
+                      {isGenThis && (
+                        <button
+                          type="button"
+                          onClick={handleStopGeneration}
+                          className="flex min-h-[48px] items-center gap-2 rounded-xl border border-[#FCA5A5]/50 bg-[#3B1219] px-4 text-xs font-semibold text-[#FECACA]"
+                        >
+                          <Square className="h-3.5 w-3.5" />
+                          Detener
+                        </button>
+                      )}
 
                       <input
                         ref={fileInputRef}
@@ -1141,6 +1299,12 @@ export function InfiniteCanvasView({
                       )}
                     </div>
 
+                    {isGenThis && frameGenStatus && (
+                      <p className="rounded-xl border border-[#EAB44A]/35 bg-[#1B1609]/85 px-3 py-2 text-xs text-[#FDE6A8]">
+                        {frameGenStatus}
+                      </p>
+                    )}
+
                     {genErr && (
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-400/45 bg-rose-950/60 p-3 text-xs text-rose-100">
                         <span className="flex items-start gap-2">
@@ -1149,11 +1313,11 @@ export function InfiniteCanvasView({
                         </span>
                         <button
                           type="button"
-                          disabled={Boolean(generatingFrameId)}
+                          disabled={Boolean(generatingFrameId) || batchRunning}
                           onClick={() => handleGenerateSingleFrame(editingFrame, false)}
-                          className="rounded-lg border border-rose-300/45 bg-rose-500/20 px-3 py-1.5 font-semibold text-white hover:bg-rose-500/35"
+                          className="rounded-lg border border-rose-300/45 bg-rose-500/20 px-3 py-1.5 font-semibold text-white hover:bg-rose-500/35 disabled:opacity-50"
                         >
-                          Reintentar
+                          {cooldownSec > 0 ? `Esperar ${cooldownSec} s` : 'Reintentar'}
                         </button>
                       </div>
                     )}

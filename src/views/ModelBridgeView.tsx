@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
@@ -31,8 +31,11 @@ import {
 import { checkSpanishSpeechSupport, isWebSpeechAvailable } from '../lib/episodeAudio';
 import {
   POLLINATIONS_HONESTY_NOTE,
+  POLLINATIONS_RATE_LIMIT_HONESTY_NOTE,
+  POLLINATIONS_RATE_LIMIT_MESSAGE,
   buildPollinationsTestThumbnailUrl,
-  preloadPollinationsImage,
+  fetchAndValidatePollinationsImage,
+  getPollinationsCooldownRemainingSec,
 } from '../lib/pollinationsEngine';
 import { detectBrowserVideoExportSupport } from '../lib/cinemaTools';
 import {
@@ -120,7 +123,17 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
   );
   const [testingId, setTestingId] = useState<string | null>(null);
   const [pollinationsPreviewUrl, setPollinationsPreviewUrl] = useState<string | null>(null);
+  const [pollinationsCooldownSec, setPollinationsCooldownSec] = useState<number>(() =>
+    getPollinationsCooldownRemainingSec()
+  );
   const [selfTests, setSelfTests] = useState<ModelBridgeSelfTestResult[] | null>(null);
+
+  useEffect(() => {
+    const sync = () => setPollinationsCooldownSec(getPollinationsCooldownRemainingSec());
+    sync();
+    const timer = window.setInterval(sync, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Interactive FREE TIER GUARD tester state
   const [guardName, setGuardName] = useState('OpenRouter GPT-4o');
@@ -370,13 +383,26 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
         return;
       }
 
-      // 3b) Pollinations free real browser image thumbnail test (zero keys, zero card)
+      // 3b) Pollinations free real browser image thumbnail test (zero keys, zero card, fetch validated)
       if (provider.id === 'pollinations-free') {
-        const testSeed = 42 + Math.floor(Math.random() * 50);
+        const remaining = getPollinationsCooldownRemainingSec();
+        if (remaining > 0) {
+          setPollinationsCooldownSec(remaining);
+          const msg = `${POLLINATIONS_RATE_LIMIT_MESSAGE} Siguiente imagen en ${remaining} s…`;
+          setFeedback({ kind: 'warn', text: msg });
+          return;
+        }
+        const testSeed = 42;
         const testUrl = buildPollinationsTestThumbnailUrl(testSeed);
-        await preloadPollinationsImage(testUrl, 45000);
-        setPollinationsPreviewUrl(testUrl);
-        const msg = `Prueba real exitosa: miniatura generada gratis con Pollinations (semilla #${testSeed}, sin clave ni tarjeta).`;
+        const validated = await fetchAndValidatePollinationsImage(testUrl, {
+          timeoutMs: 60000,
+          expectedWidth: 512,
+          expectedHeight: 288,
+          keepObjectUrl: true,
+        });
+        setPollinationsPreviewUrl(validated.objectUrl || testUrl);
+        setPollinationsCooldownSec(getPollinationsCooldownRemainingSec());
+        const msg = `Prueba real exitosa: miniatura validada con fetch() gratis en Pollinations (semilla #${testSeed}, sin clave ni tarjeta).`;
         recordAttempt(provider.id, 'conectado_probado', msg);
         setFeedback({ kind: 'ok', text: msg });
         return;
@@ -654,6 +680,14 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
                                 >
                                   {statusLabel}
                                 </span>
+                                {prov.id === 'pollinations-free' && (
+                                  <>
+                                    <span>·</span>
+                                    <span className="text-[#FDE6A8]">
+                                      {POLLINATIONS_RATE_LIMIT_HONESTY_NOTE}
+                                    </span>
+                                  </>
+                                )}
                               </div>
                             </div>
 
@@ -778,7 +812,15 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
 
                     {prov.id === 'pollinations-free' && (
                       <div className="space-y-2 rounded-xl border border-[#34A876]/30 bg-[#071419] p-3">
+                        <p className="text-[11px] font-semibold text-[#FDE6A8]">
+                          {POLLINATIONS_RATE_LIMIT_HONESTY_NOTE}
+                        </p>
                         <p className="text-[11px] text-[#D7F5E8]">{POLLINATIONS_HONESTY_NOTE}</p>
+                        {pollinationsCooldownSec > 0 && (
+                          <p className="font-mono-num text-[11px] text-[#FDE6A8]">
+                            Siguiente imagen en {pollinationsCooldownSec} s…
+                          </p>
+                        )}
                         {pollinationsPreviewUrl && (
                           <div className="overflow-hidden rounded-lg border border-white/[0.12]">
                             <img
@@ -828,7 +870,9 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
                       {isTesting
                         ? 'Probando...'
                         : prov.id === 'pollinations-free'
-                          ? 'Probar conexión'
+                          ? pollinationsCooldownSec > 0
+                            ? `Siguiente imagen en ${pollinationsCooldownSec} s…`
+                            : 'Probar conexión'
                           : prov.liveTestableInBrowser
                             ? 'Probar gratis ahora'
                             : 'Revisar estado real'}
