@@ -122,16 +122,16 @@ export const MODEL_BRIDGE_CATALOG: ModelBridgeProviderDef[] = [
   {
     id: 'pollinations-free',
     task: 'imagen',
-    name: 'Pollinations (imagen)',
+    name: 'Pollinations — Imágenes',
     providerFamily: 'Pollinations',
     costLabel: 'Gratis',
-    modelHint: 'Endpoint gratuito sin tarjeta',
+    modelHint: 'image.pollinations.ai (sin clave ni tarjeta)',
     isOfflineLocal: false,
     requiresServerKey: false,
     requiresCardOrBilling: false,
-    liveTestableInBrowser: false,
-    detail: 'Conector preparado para bocetos y cuadros de storyboard desde texto.',
-    activateRequirement: 'Habilitar conexión externa opcional en servidor o revisar disponibilidad pública gratuita antes de activar.',
+    liveTestableInBrowser: true,
+    detail: 'Conectado, gratis, sin clave ni tarjeta. Genera imágenes reales directo desde el navegador con estilo fijo, ficha de personaje y semilla fija.',
+    activateRequirement: 'Ninguno. Funciona en vivo desde el navegador y en sitios estáticos gratuitos (GitHub Pages).',
   },
   {
     id: 'cloudflare-ai-img',
@@ -597,9 +597,9 @@ export function runModelBridgeSelfTests(project?: NexoProject): ModelBridgeSelfT
   );
 
   const emptySession = new Set<string>();
-  const externalAllPrepared = MODEL_BRIDGE_CATALOG.filter((p) => !p.isOfflineLocal).every(
-    (p) => resolveHonestProviderStatus(p, emptySession) === 'preparado'
-  );
+  const externalAllPrepared = MODEL_BRIDGE_CATALOG.filter(
+    (p) => !p.isOfflineLocal && p.requiresServerKey
+  ).every((p) => resolveHonestProviderStatus(p, emptySession) === 'preparado');
 
   return [
     {

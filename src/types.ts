@@ -285,6 +285,10 @@ export interface CanvasFrame {
   imageDescription: string;
   imagePrompt: string;
   imageUrl?: string;
+  imageSeed?: number;
+  imageAttempt?: number;
+  imageFinalPrompt?: string;
+  imageAspect?: '16:9' | '9:16' | '1:1';
   characterIds: string[];
   effects?: string[];
   dialogue: string;
@@ -1205,6 +1209,7 @@ export interface NexoProject {
   frameAudioPresets?: Record<string, FrameAudioPresetAssignment>;
   productionTaskStatuses?: Record<string, ProductionTaskStatus>;
   exportHistory?: ExportHistoryEntry[];
+  pollinationsBaseSeed?: number;
 }
 
 export const STUDIO_MOTTO = 'Un universo. Infinitas historias. Todas las formas de imaginar';

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { WorldPropagationBanner } from '../components/WorldPropagationBanner';
 import {
   AlertTriangle,
@@ -6,6 +7,8 @@ import {
   ArrowUp,
   BookOpenText,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Download,
   Edit3,
@@ -17,12 +20,14 @@ import {
   Link2,
   List,
   ListChecks,
+  Loader2,
   Lock,
   Play,
   Plus,
   RefreshCw,
   ScanFace,
   Sparkles,
+  Square,
   Trash2,
   Upload,
   X,
@@ -36,6 +41,14 @@ import { analyzeSceneConnections } from '../lib/sceneConnector';
 import { getEffectById } from '../data/effectsLibrary';
 import { buildFramesFromStory, formatDuration, uid } from '../lib/storyGenerator';
 import { copyToClipboard } from '../lib/exportUtils';
+import {
+  POLLINATIONS_HONESTY_NOTE,
+  buildConsistentPollinationsPrompt,
+  generateFrameImageWithRetry,
+  getFrameAspect,
+  getFrameDimensions,
+  getProjectBaseSeed,
+} from '../lib/pollinationsEngine';
 import { StoryboardVisual } from '../components/StoryboardVisual';
 import { VideoPlayerModal } from '../components/VideoPlayerModal';
 import { EffectLayerRenderer, resolveActiveEffects } from '../components/EffectLayerRenderer';
@@ -85,9 +98,21 @@ export function InfiniteCanvasView({
   const [playerOpen, setPlayerOpen] = useState(false);
   const [episodePlayerOpen, setEpisodePlayerOpen] = useState(false);
   const [lockNotice, setLockNotice] = useState<string | null>(null);
+  const [generatingFrameId, setGeneratingFrameId] = useState<string | null>(null);
+  const [frameGenError, setFrameGenError] = useState<Record<string, string>>({});
+  const [showConsistencyPrompt, setShowConsistencyPrompt] = useState(false);
+  const [batchRunning, setBatchRunning] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<{ done: number; total: number; currentTitle: string } | null>(null);
+  const [batchNotice, setBatchNotice] = useState<string | null>(null);
+  const batchCancelRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const isPlayerVisible = playerOpen || externalVideoOpen || episodePlayerOpen;
+  const projectBaseSeed = useMemo(() => getProjectBaseSeed(project), [project]);
+  const pendingImageFrames = useMemo(
+    () => project.frames.filter((f) => !f.imageUrl),
+    [project.frames]
+  );
 
   const verticalEpisodeFrames = useMemo(
     () => getVerticalEpisodeFrames(project),
@@ -256,6 +281,117 @@ export function InfiniteCanvasView({
     }
   };
 
+  const handleGenerateSingleFrame = async (frame: CanvasFrame, isRegenerate: boolean) => {
+    if (generatingFrameId || batchRunning) return;
+    setGeneratingFrameId(frame.id);
+    setFrameGenError((prev) => {
+      const next = { ...prev };
+      delete next[frame.id];
+      return next;
+    });
+
+    try {
+      const baseSeed = getProjectBaseSeed(project);
+      const res = await generateFrameImageWithRetry(project, frame, { isRegenerate });
+      onUpdateProject((p) => ({
+        ...p,
+        updatedAt: new Date().toISOString(),
+        pollinationsBaseSeed: p.pollinationsBaseSeed || baseSeed,
+        frames: p.frames.map((f) =>
+          f.id === frame.id
+            ? {
+                ...f,
+                imageUrl: res.imageUrl,
+                imageSeed: res.seed,
+                imageAttempt: res.attempt,
+                imageFinalPrompt: res.finalPrompt,
+                imageAspect: res.aspectLabel,
+              }
+            : f
+        ),
+      }));
+      setLockNotice(
+        isRegenerate
+          ? `Nueva versión guardada para cuadro #${frame.order} (semilla ${res.seed}, intento #${res.attempt}${res.retried ? ', cargó tras reintento' : ''}).`
+          : `Imagen real guardada para cuadro #${frame.order} (semilla fija ${res.seed}${res.retried ? ', cargó tras reintento' : ''}).`
+      );
+      window.setTimeout(() => setLockNotice(null), 4000);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'No se pudo cargar la imagen desde Pollinations. Intenta de nuevo en unos segundos.';
+      setFrameGenError((prev) => ({
+        ...prev,
+        [frame.id]: `${msg} (Ya se reintentó una vez automáticamente).`,
+      }));
+    } finally {
+      setGeneratingFrameId(null);
+    }
+  };
+
+  const handleGenerateAllPending = async () => {
+    if (batchRunning || generatingFrameId) return;
+    const queue = project.frames.filter((f) => !f.imageUrl);
+    if (queue.length === 0) {
+      setBatchNotice('Todos los cuadros ya tienen imagen guardada.');
+      return;
+    }
+
+    batchCancelRef.current = false;
+    setBatchRunning(true);
+    setBatchNotice(null);
+    const baseSeed = getProjectBaseSeed(project);
+    let okCount = 0;
+    let failCount = 0;
+
+    for (let i = 0; i < queue.length; i++) {
+      if (batchCancelRef.current) break;
+      const frame = queue[i];
+      setBatchProgress({ done: i, total: queue.length, currentTitle: `#${frame.order} ${frame.title}` });
+      setGeneratingFrameId(frame.id);
+      try {
+        const res = await generateFrameImageWithRetry(project, frame, { isRegenerate: false });
+        okCount += 1;
+        onUpdateProject((p) => ({
+          ...p,
+          updatedAt: new Date().toISOString(),
+          pollinationsBaseSeed: p.pollinationsBaseSeed || baseSeed,
+          frames: p.frames.map((f) =>
+            f.id === frame.id
+              ? {
+                  ...f,
+                  imageUrl: res.imageUrl,
+                  imageSeed: res.seed,
+                  imageAttempt: res.attempt,
+                  imageFinalPrompt: res.finalPrompt,
+                  imageAspect: res.aspectLabel,
+                }
+              : f
+          ),
+        }));
+      } catch (err) {
+        failCount += 1;
+        const msg = err instanceof Error ? err.message : 'Error al generar imagen.';
+        setFrameGenError((prev) => ({
+          ...prev,
+          [frame.id]: `${msg} (Ya se reintentó una vez automáticamente).`,
+        }));
+      }
+      setBatchProgress({ done: i + 1, total: queue.length, currentTitle: `#${frame.order} ${frame.title}` });
+    }
+
+    const stopped = batchCancelRef.current;
+    batchCancelRef.current = false;
+    setGeneratingFrameId(null);
+    setBatchRunning(false);
+    setBatchNotice(
+      stopped
+        ? `Generación detenida: ${okCount} guardada(s), ${failCount} con error.`
+        : `Lote finalizado: ${okCount} imagen(es) guardada(s) con Pollinations (semilla fija ${baseSeed})${failCount > 0 ? `, ${failCount} fallida(s)` : ''}.`
+    );
+  };
+
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>, frameId: string) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -291,13 +427,37 @@ export function InfiniteCanvasView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {!batchRunning ? (
+            <button
+              type="button"
+              disabled={pendingImageFrames.length === 0 || Boolean(generatingFrameId)}
+              onClick={handleGenerateAllPending}
+              className="btn-gold flex min-h-[46px] items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-45"
+            >
+              <Sparkles className="h-4 w-4" />
+              {pendingImageFrames.length > 0
+                ? `Generar todas las imágenes pendientes (${pendingImageFrames.length})`
+                : 'Todas las imágenes listas'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                batchCancelRef.current = true;
+              }}
+              className="flex min-h-[46px] items-center gap-2 rounded-xl border border-[#FCA5A5]/50 bg-[#3B1219] px-5 text-sm font-semibold text-[#FECACA]"
+            >
+              <Square className="h-4 w-4" />
+              Detener ({batchProgress ? `${batchProgress.done} de ${batchProgress.total}` : '...'})
+            </button>
+          )}
           <button
             type="button"
             disabled={filteredFrames.length === 0}
             onClick={() => setPlayerOpen(true)}
-            className="btn-gold flex min-h-[46px] items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-40"
+            className="btn-violet flex min-h-[46px] items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-40"
           >
-            <Play className="h-4 w-4" />
+            <Play className="h-4 w-4 text-[#F7CC6B]" />
             Vista Video
           </button>
           {onOpenEffectsLibrary && (
@@ -465,6 +625,41 @@ export function InfiniteCanvasView({
           </div>
         </section>
       )}
+
+      {/* Batch generation progress & honest Pollinations note */}
+      <div className="space-y-2 rounded-2xl border border-[#34A876]/30 bg-[#0A141A]/90 px-4 py-3 text-xs text-[#D7F5E8]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong className="text-[#7BE0B2]">Pollinations gratis (sin clave ni tarjeta):</strong>{' '}
+            {POLLINATIONS_HONESTY_NOTE}
+          </span>
+          <span className="font-mono-num shrink-0 rounded-lg bg-[#0B0E1E] px-2.5 py-1 text-[11px] text-[#FDE6A8]">
+            Semilla fija del proyecto: #{projectBaseSeed}
+          </span>
+        </div>
+        {batchRunning && batchProgress && (
+          <div className="space-y-1.5 pt-1">
+            <div className="flex items-center justify-between gap-2 text-[11px] text-[#FDE6A8]">
+              <span className="inline-flex items-center gap-1.5 font-semibold">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Generando {Math.min(batchProgress.done + 1, batchProgress.total)} de {batchProgress.total} ({batchProgress.currentTitle})… puede tardar
+              </span>
+              <span className="font-mono-num">
+                {Math.round((batchProgress.done / Math.max(1, batchProgress.total)) * 100)}%
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.1]">
+              <div
+                className="h-full bg-gradient-to-r from-[#EAB44A] to-[#7BE0B2] transition-all duration-300"
+                style={{ width: `${Math.round((batchProgress.done / Math.max(1, batchProgress.total)) * 100)}%` }}
+              />
+            </div>
+          </div>
+        )}
+        {batchNotice && !batchRunning && (
+          <p className="font-semibold text-[#FDE6A8]">{batchNotice}</p>
+        )}
+      </div>
 
       {/* Filters & View Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-violet-300/[0.12] pb-4">
@@ -805,75 +1000,192 @@ export function InfiniteCanvasView({
         </div>
       )}
 
-      {/* Frame Full Editor Modal */}
-      {editingFrame && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#04050C]/85 p-0 sm:items-center sm:p-4 backdrop-blur-md"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setEditingFrameId(null)}
-        >
-          <div
-            className="cinema-card max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl p-5 sm:rounded-2xl sm:p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-4 border-b border-violet-300/[0.14] pb-4">
-              <div>
-                <p className="font-mono-num text-xs font-semibold text-[#F7CC6B]">
-                  NEXO INFINITY · Cuadro #{String(editingFrame.order).padStart(2, '0')}
-                </p>
-                <h2 className="font-display text-xl font-semibold text-white">
-                  Editor de cuadro, Character Lock y audio
-                </h2>
-              </div>
-              <button
-                type="button"
-                aria-label="Cerrar editor"
-                onClick={() => setEditingFrameId(null)}
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-violet-300/[0.16] bg-[#0F1224] text-[#ECEFF6] hover:bg-violet-500/15"
+      {/* Frame Full Editor Modal (portaled above mobile nav) */}
+      {editingFrame &&
+        typeof document !== 'undefined' &&
+        (() => {
+          const isGenThis = generatingFrameId === editingFrame.id;
+          const genErr = frameGenError[editingFrame.id];
+          const dims = getFrameDimensions(editingFrame);
+          const promptBuild = buildConsistentPollinationsPrompt(project, editingFrame);
+          const frameSeedDisplay = projectBaseSeed + (editingFrame.imageAttempt || 0);
+          const activeAspect = getFrameAspect(editingFrame);
+
+          return createPortal(
+            <div
+              className="fixed inset-0 z-[115] flex items-end justify-center bg-[#04050C]/88 px-0 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] sm:items-center sm:p-4 backdrop-blur-md"
+              role="dialog"
+              aria-modal="true"
+              onClick={() => setEditingFrameId(null)}
+            >
+              <div
+                className="cinema-card flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl"
+                onClick={(e) => e.stopPropagation()}
               >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="mt-5 space-y-5">
-              <div className="overflow-hidden rounded-xl border border-violet-300/[0.18]">
-                <StoryboardVisual
-                  imageUrl={editingFrame.imageUrl}
-                  alt={editingFrame.title}
-                  order={editingFrame.order}
-                  shotType={editingFrame.shotType}
-                  paletteIndex={editingFrame.paletteIndex}
-                  aspectClass="aspect-video"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleImageUpload(e, editingFrame.id)}
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="btn-violet flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-xs font-semibold"
-                >
-                  <Upload className="h-4 w-4 text-[#F7CC6B]" />
-                  Subir imagen desde dispositivo
-                </button>
-                {editingFrame.imageUrl && (
+                <div className="flex items-center justify-between gap-4 border-b border-violet-300/[0.14] px-5 pt-5 pb-4 sm:px-6">
+                  <div>
+                    <p className="font-mono-num text-xs font-semibold text-[#F7CC6B]">
+                      NEXO INFINITY · Cuadro #{String(editingFrame.order).padStart(2, '0')}
+                    </p>
+                    <h2 className="font-display text-xl font-semibold text-white">
+                      Editor de cuadro, Pollinations y audio
+                    </h2>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => updateFrame(editingFrame.id, { imageUrl: undefined })}
-                    className="min-h-[42px] rounded-xl border border-violet-300/[0.16] px-3 text-xs text-[#C4CCE2] hover:border-[#E05263]/50 hover:text-[#FCA5A5]"
+                    aria-label="Cerrar editor"
+                    onClick={() => setEditingFrameId(null)}
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-violet-300/[0.16] bg-[#0F1224] text-[#ECEFF6] hover:bg-violet-500/15"
                   >
-                    Quitar imagen
+                    <X className="h-5 w-5" />
                   </button>
-                )}
-              </div>
+                </div>
+
+                <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+                  <div className="overflow-hidden rounded-xl border border-violet-300/[0.18]">
+                    <StoryboardVisual
+                      imageUrl={editingFrame.imageUrl}
+                      alt={editingFrame.title}
+                      order={editingFrame.order}
+                      shotType={editingFrame.shotType}
+                      paletteIndex={editingFrame.paletteIndex}
+                      aspectClass={activeAspect === '9:16' ? 'aspect-[9/16] max-h-[420px] mx-auto' : activeAspect === '1:1' ? 'aspect-square max-h-[380px] mx-auto' : 'aspect-video'}
+                    />
+                  </div>
+
+                  {/* Pollinations Real Free Image Generation Controls */}
+                  <div className="space-y-3 rounded-2xl border border-[#EAB44A]/35 bg-[#0D1124] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-[#FDE6A8]">
+                        Tamaño: {dims.width}×{dims.height} ({dims.aspectLabel})
+                      </span>
+                      <span className="font-mono-num text-[#7BE0B2]">
+                        Semilla: #{editingFrame.imageSeed ?? frameSeedDisplay}
+                        {(editingFrame.imageAttempt || 0) > 0
+                          ? ` (versión +${editingFrame.imageAttempt})`
+                          : ' (base fija)'}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(['16:9', '9:16', '1:1'] as const).map((fmt) => (
+                        <button
+                          key={fmt}
+                          type="button"
+                          onClick={() => updateFrame(editingFrame.id, { imageAspect: fmt })}
+                          className={`min-h-[36px] rounded-lg border px-3 text-xs font-semibold ${
+                            activeAspect === fmt
+                              ? 'border-[#EAB44A]/70 bg-[#EAB44A]/20 text-[#FDE6A8]'
+                              : 'border-white/[0.12] bg-[#080B18] text-[#AEB7D1] hover:text-white'
+                          }`}
+                        >
+                          {fmt} {fmt === '16:9' ? '(1024×576)' : fmt === '9:16' ? '(576×1024)' : '(1024×1024)'}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        disabled={Boolean(generatingFrameId) || batchRunning}
+                        onClick={() => handleGenerateSingleFrame(editingFrame, Boolean(editingFrame.imageUrl))}
+                        className="btn-gold flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold disabled:opacity-55 sm:flex-none"
+                      >
+                        {isGenThis ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Generando imagen… puede tardar
+                          </>
+                        ) : editingFrame.imageUrl ? (
+                          <>
+                            <RefreshCw className="h-4 w-4" />
+                            Regenerar / Otra versión
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="h-4 w-4" />
+                            🎨 Generar imagen
+                          </>
+                        )}
+                      </button>
+
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleImageUpload(e, editingFrame.id)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="btn-violet flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+                      >
+                        <Upload className="h-4 w-4 text-[#F7CC6B]" />
+                        Subir imagen
+                      </button>
+                      {editingFrame.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateFrame(editingFrame.id, {
+                              imageUrl: undefined,
+                              imageSeed: undefined,
+                              imageFinalPrompt: undefined,
+                            })
+                          }
+                          className="min-h-[44px] rounded-xl border border-violet-300/[0.16] px-3 text-xs text-[#C4CCE2] hover:border-[#E05263]/50 hover:text-[#FCA5A5]"
+                        >
+                          Quitar imagen
+                        </button>
+                      )}
+                    </div>
+
+                    {genErr && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-400/45 bg-rose-950/60 p-3 text-xs text-rose-100">
+                        <span className="flex items-start gap-2">
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+                          <span>{genErr}</span>
+                        </span>
+                        <button
+                          type="button"
+                          disabled={Boolean(generatingFrameId)}
+                          onClick={() => handleGenerateSingleFrame(editingFrame, false)}
+                          className="rounded-lg border border-rose-300/45 bg-rose-500/20 px-3 py-1.5 font-semibold text-white hover:bg-rose-500/35"
+                        >
+                          Reintentar
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Collapsible consistency prompt inspector */}
+                    <div className="rounded-xl border border-violet-300/[0.18] bg-[#080B18]/85">
+                      <button
+                        type="button"
+                        onClick={() => setShowConsistencyPrompt((s) => !s)}
+                        className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-semibold text-[#C4B5FD] hover:text-white"
+                      >
+                        <span>Ver prompt de consistencia</span>
+                        {showConsistencyPrompt ? (
+                          <ChevronUp className="h-4 w-4" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4" />
+                        )}
+                      </button>
+                      {showConsistencyPrompt && (
+                        <div className="space-y-2 border-t border-violet-300/[0.12] px-3.5 py-3 text-[11px] leading-relaxed text-[#C4CCE2]">
+                          <p><strong className="text-[#F7CC6B]">a) Estilo fijo:</strong> {promptBuild.sections.styleLock}</p>
+                          <p><strong className="text-[#7BE0B2]">b) Personajes:</strong> {promptBuild.sections.characterLock}</p>
+                          <p><strong className="text-[#93C5FD]">c) Mundo:</strong> {promptBuild.sections.worldLock}</p>
+                          <p><strong className="text-[#E9D5FF]">d) Acción del cuadro:</strong> {promptBuild.sections.frameAction}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <p className="text-[11px] text-[#9EA7C2]">
+                      {POLLINATIONS_HONESTY_NOTE}
+                    </p>
+                  </div>
 
               {/* Character Lock Assigner */}
               <div className="space-y-2 rounded-xl border border-[#EAB44A]/30 bg-gradient-to-br from-violet-950/40 via-[#0C0F20] to-[#1A150E]/60 p-4">
@@ -1085,19 +1397,22 @@ export function InfiniteCanvasView({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-violet-300/[0.14] pt-4">
-                <button
-                  type="button"
-                  onClick={() => setEditingFrameId(null)}
-                  className="btn-gold min-h-[46px] rounded-xl px-6 text-sm font-semibold"
-                >
-                  Listo, guardar
-                </button>
+                </div>
+
+                <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t border-violet-300/[0.18] bg-[#0B0E1E]/98 px-5 py-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] sm:px-6 sm:pb-4">
+                  <button
+                    type="button"
+                    onClick={() => setEditingFrameId(null)}
+                    className="btn-gold min-h-[46px] rounded-xl px-6 text-sm font-semibold"
+                  >
+                    Listo, guardar
+                  </button>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </div>,
+            document.body
+          );
+        })()}
 
       <VideoPlayerModal
         open={isPlayerVisible}

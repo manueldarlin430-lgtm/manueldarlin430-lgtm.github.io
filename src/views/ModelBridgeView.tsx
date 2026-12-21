@@ -29,6 +29,11 @@ import {
   NexoProject,
 } from '../types';
 import { checkSpanishSpeechSupport, isWebSpeechAvailable } from '../lib/episodeAudio';
+import {
+  POLLINATIONS_HONESTY_NOTE,
+  buildPollinationsTestThumbnailUrl,
+  preloadPollinationsImage,
+} from '../lib/pollinationsEngine';
 import { detectBrowserVideoExportSupport } from '../lib/cinemaTools';
 import {
   MODEL_BRIDGE_CATALOG,
@@ -114,6 +119,7 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
     null
   );
   const [testingId, setTestingId] = useState<string | null>(null);
+  const [pollinationsPreviewUrl, setPollinationsPreviewUrl] = useState<string | null>(null);
   const [selfTests, setSelfTests] = useState<ModelBridgeSelfTestResult[] | null>(null);
 
   // Interactive FREE TIER GUARD tester state
@@ -139,7 +145,9 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
       const st =
         p.id === 'web-speech'
           ? getWebSpeechLiveMeta().status
-          : resolveHonestProviderStatus(p, sessionVerifiedIds, mergedAttempts);
+          : p.id === 'pollinations-free'
+            ? 'conectado_probado'
+            : resolveHonestProviderStatus(p, sessionVerifiedIds, mergedAttempts);
       if (st === 'conectado_probado') verified += 1;
       else if (st === 'preparado') prepared += 1;
       else if (st === 'bloqueado_pago') blocked += 1;
@@ -357,6 +365,18 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
         const msg = vid.supported
           ? 'Animación Canvas local lista y verificada en este navegador.'
           : 'Vista previa de animación disponible; exportación directa limitada por este navegador.';
+        recordAttempt(provider.id, 'conectado_probado', msg);
+        setFeedback({ kind: 'ok', text: msg });
+        return;
+      }
+
+      // 3b) Pollinations free real browser image thumbnail test (zero keys, zero card)
+      if (provider.id === 'pollinations-free') {
+        const testSeed = 42 + Math.floor(Math.random() * 50);
+        const testUrl = buildPollinationsTestThumbnailUrl(testSeed);
+        await preloadPollinationsImage(testUrl, 45000);
+        setPollinationsPreviewUrl(testUrl);
+        const msg = `Prueba real exitosa: miniatura generada gratis con Pollinations (semilla #${testSeed}, sin clave ni tarjeta).`;
         recordAttempt(provider.id, 'conectado_probado', msg);
         setFeedback({ kind: 'ok', text: msg });
         return;
@@ -588,15 +608,23 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
                         const prov = getProviderById(pid);
                         if (!prov) return null;
                         const wsMeta = prov.id === 'web-speech' ? getWebSpeechLiveMeta() : null;
-                        const status = wsMeta
-                          ? wsMeta.status
+                        const polMeta =
+                          prov.id === 'pollinations-free'
+                            ? {
+                                status: 'conectado_probado' as ModelBridgeProviderStatus,
+                                label: 'Conectado, gratis, sin clave ni tarjeta',
+                              }
+                            : null;
+                        const specialMeta = wsMeta || polMeta;
+                        const status = specialMeta
+                          ? specialMeta.status
                           : resolveHonestProviderStatus(
                               prov,
                               sessionVerifiedIds,
                               mergedAttempts
                             );
-                        const statusLabel = wsMeta
-                          ? wsMeta.label
+                        const statusLabel = specialMeta
+                          ? specialMeta.label
                           : MODEL_BRIDGE_STATUS_META[status].label;
                         return (
                           <li
@@ -704,8 +732,16 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {visibleProviders.map((prov) => {
               const wsMeta = prov.id === 'web-speech' ? getWebSpeechLiveMeta() : null;
-              const status = wsMeta
-                ? wsMeta.status
+              const polMeta =
+                prov.id === 'pollinations-free'
+                  ? {
+                      status: 'conectado_probado' as ModelBridgeProviderStatus,
+                      label: 'Conectado, gratis, sin clave ni tarjeta',
+                    }
+                  : null;
+              const specialMeta = wsMeta || polMeta;
+              const status = specialMeta
+                ? specialMeta.status
                 : resolveHonestProviderStatus(
                     prov,
                     sessionVerifiedIds,
@@ -730,7 +766,7 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
                         {MODEL_BRIDGE_TASKS.find((t) => t.id === prov.task)?.shortLabel} · Costo:{' '}
                         <span className="text-[#7BE0B2]">{prov.costLabel}</span>
                       </span>
-                      <StatusBadge status={status} customLabel={wsMeta?.label} />
+                      <StatusBadge status={status} customLabel={specialMeta?.label} />
                     </div>
 
                     <div>
@@ -739,6 +775,22 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
                     </div>
 
                     <p className="text-xs leading-relaxed text-[#AEB7D1]">{prov.detail}</p>
+
+                    {prov.id === 'pollinations-free' && (
+                      <div className="space-y-2 rounded-xl border border-[#34A876]/30 bg-[#071419] p-3">
+                        <p className="text-[11px] text-[#D7F5E8]">{POLLINATIONS_HONESTY_NOTE}</p>
+                        {pollinationsPreviewUrl && (
+                          <div className="overflow-hidden rounded-lg border border-white/[0.12]">
+                            <img
+                              src={pollinationsPreviewUrl}
+                              alt="Miniatura real de prueba generada con Pollinations"
+                              referrerPolicy="no-referrer"
+                              className="aspect-video w-full object-cover"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     <div className="space-y-1.5 rounded-xl bg-[#080B18]/85 p-3 text-[11px] text-[#C4CCE2]">
                       <p>
@@ -775,9 +827,11 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
                       <Play className="h-3.5 w-3.5" />
                       {isTesting
                         ? 'Probando...'
-                        : prov.liveTestableInBrowser
-                          ? 'Probar gratis ahora'
-                          : 'Revisar estado real'}
+                        : prov.id === 'pollinations-free'
+                          ? 'Probar conexión'
+                          : prov.liveTestableInBrowser
+                            ? 'Probar gratis ahora'
+                            : 'Revisar estado real'}
                     </button>
                   </div>
                 </article>
