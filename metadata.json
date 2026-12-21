@@ -1,0 +1,6 @@
+{
+  "name": "NexoVerse Studio",
+  "description": "Una idea. Un universo. Todos los formatos. Estudio creativo automatizado para convertir cualquier historia en manga, anime, novela, película corta, serie vertical, cómic y audiolibro.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
