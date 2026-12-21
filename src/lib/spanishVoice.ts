@@ -82,7 +82,7 @@ function chunks(text: string): string[] {
   return out.filter(Boolean);
 }
 
-const HOSTS = ['https://translate.googleapis.com', 'https://translate.google.com'];
+const HOSTS = ['https://translate.google.com'];
 
 class NexoSynth extends EventTarget {
   onvoiceschanged: ((e: any) => void) | null = null;
