@@ -49,7 +49,7 @@ export function HomeUniversesView({
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(105deg, rgba(7,9,20,0.96) 0%, rgba(16,13,38,0.86) 48%, rgba(7,9,20,0.42) 100%)',
+              'linear-gradient(to top, rgba(7,9,20,0.94) 0%, rgba(7,9,20,0.72) 52%, rgba(7,9,20,0.28) 100%), linear-gradient(105deg, rgba(7,9,20,0.97) 0%, rgba(16,13,38,0.92) 48%, rgba(7,9,20,0.66) 100%)',
           }}
         />
         <div
@@ -69,7 +69,7 @@ export function HomeUniversesView({
               NexoVerse Studio
             </h1>
             {featured && (
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-[#E2E6F3]">
+              <p className="relative z-10 mt-4 max-w-xl rounded-2xl bg-[#070914]/70 px-4 py-3 text-base leading-relaxed text-white shadow-[0_10px_36px_rgba(0,0,0,0.45)] ring-1 ring-white/10 backdrop-blur-sm [text-shadow:0_1px_10px_rgba(0,0,0,0.9)] sm:bg-[#070914]/55">
                 Historia destacada: <strong className="font-semibold text-[#FBE1A0]">«{featured.title}»</strong> — {featured.subtitle}
               </p>
             )}
