@@ -6,6 +6,7 @@ import type {
   ModelBridgeTaskId,
   NexoProject,
 } from '../types';
+import { buildPollinationsUrl } from './pollinationsEngine';
 
 export interface ModelBridgeProviderDef {
   id: string;
@@ -601,6 +602,12 @@ export function runModelBridgeSelfTests(project?: NexoProject): ModelBridgeSelfT
     (p) => !p.isOfflineLocal && p.requiresServerKey
   ).every((p) => resolveHonestProviderStatus(p, emptySession) === 'preparado');
 
+  const urlNoLogoTrue = buildPollinationsUrl('lighthouse scene', 1024, 576, 42, true);
+  const urlNoLogoFalse = buildPollinationsUrl('lighthouse scene', 1024, 576, 42, false);
+  const nologoToggleOk =
+    urlNoLogoTrue.includes('nologo=true&referrer=manueldarlin430-lgtm.github.io') &&
+    urlNoLogoFalse.includes('nologo=false&referrer=manueldarlin430-lgtm.github.io');
+
   return [
     {
       id: 'mb-guard-blocks-paid',
@@ -642,6 +649,14 @@ export function runModelBridgeSelfTests(project?: NexoProject): ModelBridgeSelfT
       detail: externalAllPrepared
         ? 'Todos los conectores externos inician como «No conectado — pendiente de proveedor/clave del servidor»; solo una prueba gratuita real cambia a «Conectado / probado».'
         : 'Algún conector externo se marcó como conectado sin prueba real.',
+    },
+    {
+      id: 'mb-hide-ai-logo-url',
+      name: 'Interruptor «Ocultar logo de IA» cambia nologo=true / nologo=false en URL',
+      passed: nologoToggleOk,
+      detail: nologoToggleOk
+        ? 'Activado envía nologo=true y desactivado envía nologo=false manteniendo referrer=manueldarlin430-lgtm.github.io.'
+        : 'Error al cambiar el parámetro nologo según la preferencia.',
     },
   ];
 }

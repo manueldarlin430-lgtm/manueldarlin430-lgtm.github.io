@@ -60,6 +60,7 @@ import { analyzeSceneConnections } from '../lib/sceneConnector';
 import { downloadTextFile, safeSlug } from '../lib/exportUtils';
 import { formatDuration } from '../lib/storyGenerator';
 import { StoryboardVisual } from '../components/StoryboardVisual';
+import { HideAiLogoSwitch } from '../components/HideAiLogoSwitch';
 
 type CinemaTab = 'sala' | 'performance' | 'voces_srt' | 'ficha_cola';
 
@@ -867,32 +868,35 @@ export function NexoCinemaView({
           </section>
 
           {/* Honest Browser Video Export */}
-          <section className="cinema-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5 sm:p-6">
-            <div className="space-y-1 max-w-2xl">
-              <h2 className="font-display text-lg font-semibold text-white">
-                Exportar video local (solo si tu navegador lo soporta)
-              </h2>
-              <p className="text-xs leading-relaxed text-[#AEB7D1]">
-                Estado real: <strong className={videoSupport.supported ? 'text-[#7BE0B2]' : 'text-[#F7CC6B]'}>{videoSupport.label}</strong> — {videoSupport.reason}
-              </p>
+          <section className="cinema-card space-y-4 rounded-2xl p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1 max-w-2xl">
+                <h2 className="font-display text-lg font-semibold text-white">
+                  Exportar video local (solo si tu navegador lo soporta)
+                </h2>
+                <p className="text-xs leading-relaxed text-[#AEB7D1]">
+                  Estado real: <strong className={videoSupport.supported ? 'text-[#7BE0B2]' : 'text-[#F7CC6B]'}>{videoSupport.label}</strong> — {videoSupport.reason}
+                </p>
+              </div>
+              {videoSupport.supported ? (
+                <button
+                  type="button"
+                  disabled={exporting}
+                  onClick={handleExportLocalVideo}
+                  className="btn-gold flex min-h-[48px] items-center gap-2 rounded-xl px-6 text-sm font-bold disabled:opacity-50"
+                >
+                  <Download className="h-4 w-4" />
+                  {exporting
+                    ? `Grabando ${exportPct}%...`
+                    : `Exportar animación local (.${videoSupport.extension?.toUpperCase()})`}
+                </button>
+              ) : (
+                <span className="rounded-xl border border-amber-300/40 bg-amber-500/12 px-4 py-2.5 text-xs font-semibold text-[#FDE68A]">
+                  No compatible aquí (no se promete MP4)
+                </span>
+              )}
             </div>
-            {videoSupport.supported ? (
-              <button
-                type="button"
-                disabled={exporting}
-                onClick={handleExportLocalVideo}
-                className="btn-gold flex min-h-[48px] items-center gap-2 rounded-xl px-6 text-sm font-bold disabled:opacity-50"
-              >
-                <Download className="h-4 w-4" />
-                {exporting
-                  ? `Grabando ${exportPct}%...`
-                  : `Exportar animación local (.${videoSupport.extension?.toUpperCase()})`}
-              </button>
-            ) : (
-              <span className="rounded-xl border border-amber-300/40 bg-amber-500/12 px-4 py-2.5 text-xs font-semibold text-[#FDE68A]">
-                No compatible aquí (no se promete MP4)
-              </span>
-            )}
+            <HideAiLogoSwitch extraNote="En la exportación local de video la app no dibuja ningún logo ni marca propia sobre tus cuadros, y aún no hay proveedor externo de Video IA conectado." />
           </section>
         </div>
       )}

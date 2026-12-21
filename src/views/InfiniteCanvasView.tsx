@@ -54,6 +54,8 @@ import {
   getPollinationsCooldownRemainingSec,
   getProjectBaseSeed,
 } from '../lib/pollinationsEngine';
+import { useHideAiLogoPreference } from '../lib/aiLogoPreference';
+import { HideAiLogoSwitch } from '../components/HideAiLogoSwitch';
 import { StoryboardVisual } from '../components/StoryboardVisual';
 import { VideoPlayerModal } from '../components/VideoPlayerModal';
 import { EffectLayerRenderer, resolveActiveEffects } from '../components/EffectLayerRenderer';
@@ -108,6 +110,7 @@ export function InfiniteCanvasView({
   const [frameGenStatus, setFrameGenStatus] = useState<string | null>(null);
   const [cooldownSec, setCooldownSec] = useState<number>(() => getPollinationsCooldownRemainingSec());
   const [countdownLabel, setCountdownLabel] = useState<string | null>(null);
+  const [hideAiLogo] = useHideAiLogoPreference();
   const [showConsistencyPrompt, setShowConsistencyPrompt] = useState(false);
   const [batchRunning, setBatchRunning] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number; currentTitle: string } | null>(null);
@@ -335,6 +338,7 @@ export function InfiniteCanvasView({
       const res = await generateFrameImageWithRetry(project, frame, {
         isRegenerate,
         maxAttempts: POLLINATIONS_MAX_AUTO_RETRIES,
+        hideAiLogo,
         signal: controller.signal,
         isCancelled: () => batchCancelRef.current,
         onAttemptStart: (attemptNum, maxAttempts) => {
@@ -447,6 +451,7 @@ export function InfiniteCanvasView({
         const res = await generateFrameImageWithRetry(project, frame, {
           isRegenerate: false,
           maxAttempts: POLLINATIONS_MAX_AUTO_RETRIES,
+          hideAiLogo,
           signal: controller.signal,
           isCancelled: () => batchCancelRef.current,
           onAttemptStart: (attemptNum, maxAttempts) => {
@@ -761,7 +766,7 @@ export function InfiniteCanvasView({
       )}
 
       {/* Batch generation progress & honest Pollinations note */}
-      <div className="space-y-2 rounded-2xl border border-[#34A876]/30 bg-[#0A141A]/90 px-4 py-3 text-xs text-[#D7F5E8]">
+      <div className="space-y-2.5 rounded-2xl border border-[#34A876]/30 bg-[#0A141A]/90 px-4 py-3 text-xs text-[#D7F5E8]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span>
             <strong className="text-[#7BE0B2]">Pollinations gratis (sin clave ni tarjeta):</strong>{' '}
@@ -771,6 +776,7 @@ export function InfiniteCanvasView({
             Semilla fija del proyecto: #{projectBaseSeed}
           </span>
         </div>
+        <HideAiLogoSwitch />
         {cooldownSec > 0 && !batchRunning && !generatingFrameId && (
           <p className="font-mono-num text-[11px] font-semibold text-[#FDE6A8]">
             Siguiente imagen en {cooldownSec} s… (pausa automática para evitar avisos de límite)
@@ -1345,6 +1351,8 @@ export function InfiniteCanvasView({
                         </div>
                       )}
                     </div>
+
+                    <HideAiLogoSwitch />
 
                     <p className="text-[11px] text-[#9EA7C2]">
                       {POLLINATIONS_HONESTY_NOTE}

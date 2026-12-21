@@ -37,6 +37,8 @@ import {
   fetchAndValidatePollinationsImage,
   getPollinationsCooldownRemainingSec,
 } from '../lib/pollinationsEngine';
+import { useHideAiLogoPreference } from '../lib/aiLogoPreference';
+import { HideAiLogoSwitch } from '../components/HideAiLogoSwitch';
 import { detectBrowserVideoExportSupport } from '../lib/cinemaTools';
 import {
   MODEL_BRIDGE_CATALOG,
@@ -126,6 +128,7 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
   const [pollinationsCooldownSec, setPollinationsCooldownSec] = useState<number>(() =>
     getPollinationsCooldownRemainingSec()
   );
+  const [hideAiLogo] = useHideAiLogoPreference();
   const [selfTests, setSelfTests] = useState<ModelBridgeSelfTestResult[] | null>(null);
 
   useEffect(() => {
@@ -393,7 +396,7 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
           return;
         }
         const testSeed = 42;
-        const testUrl = buildPollinationsTestThumbnailUrl(testSeed);
+        const testUrl = buildPollinationsTestThumbnailUrl(testSeed, hideAiLogo);
         const validated = await fetchAndValidatePollinationsImage(testUrl, {
           timeoutMs: 60000,
           expectedWidth: 512,
@@ -402,7 +405,7 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
         });
         setPollinationsPreviewUrl(validated.objectUrl || testUrl);
         setPollinationsCooldownSec(getPollinationsCooldownRemainingSec());
-        const msg = `Prueba real exitosa: miniatura validada con fetch() gratis en Pollinations (semilla #${testSeed}, sin clave ni tarjeta).`;
+        const msg = `Prueba real exitosa: miniatura validada con fetch() gratis en Pollinations (semilla #${testSeed}, nologo=${hideAiLogo ? 'true' : 'false'}, sin clave ni tarjeta).`;
         recordAttempt(provider.id, 'conectado_probado', msg);
         setFeedback({ kind: 'ok', text: msg });
         return;
@@ -811,11 +814,12 @@ export function ModelBridgeView({ project, onUpdateProject }: ModelBridgeViewPro
                     <p className="text-xs leading-relaxed text-[#AEB7D1]">{prov.detail}</p>
 
                     {prov.id === 'pollinations-free' && (
-                      <div className="space-y-2 rounded-xl border border-[#34A876]/30 bg-[#071419] p-3">
+                      <div className="space-y-2.5 rounded-xl border border-[#34A876]/30 bg-[#071419] p-3">
                         <p className="text-[11px] font-semibold text-[#FDE6A8]">
                           {POLLINATIONS_RATE_LIMIT_HONESTY_NOTE}
                         </p>
                         <p className="text-[11px] text-[#D7F5E8]">{POLLINATIONS_HONESTY_NOTE}</p>
+                        <HideAiLogoSwitch />
                         {pollinationsCooldownSec > 0 && (
                           <p className="font-mono-num text-[11px] text-[#FDE6A8]">
                             Siguiente imagen en {pollinationsCooldownSec} s…

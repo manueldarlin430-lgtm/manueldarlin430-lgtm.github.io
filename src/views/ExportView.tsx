@@ -38,6 +38,7 @@ import {
 } from '../lib/exportMaster';
 import { uid } from '../lib/storyGenerator';
 import { QualityGateBar } from '../components/QualityGateBar';
+import { HideAiLogoSwitch } from '../components/HideAiLogoSwitch';
 
 type ExportTab = 'exportar' | 'historial' | 'pruebas';
 
@@ -301,28 +302,31 @@ export function ExportView({
       {tab === 'exportar' && (
         <div className="space-y-6">
           {/* Honest Final Video Card */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-[#EAB44A]/40 bg-[#1B150A]/75 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#F7CC6B]" />
-              <div className="space-y-1 text-xs leading-relaxed">
-                <p className="text-sm font-bold text-[#FDE6A8]">
-                  Video final MP4: preparado, aún no exporta video
-                </p>
-                <p className="text-[#E5E7EB]">
-                  Para no prometer nada no probado: esta app no genera ni cobra exportación de video
-                  MP4 final en la nube. Puedes reproducir tu vista previa animada local con voces y
-                  música dentro de NEXO CINEMA y descargar aquí el paquete completo (guion, cuadros,
-                  subtítulos SRT/VTT y audio).
-                </p>
+          <div className="space-y-3 rounded-2xl border border-[#EAB44A]/40 bg-[#1B150A]/75 p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#F7CC6B]" />
+                <div className="space-y-1 text-xs leading-relaxed">
+                  <p className="text-sm font-bold text-[#FDE6A8]">
+                    Video final MP4: preparado, aún no exporta video
+                  </p>
+                  <p className="text-[#E5E7EB]">
+                    Para no prometer nada no probado: esta app no genera ni cobra exportación de video
+                    MP4 final en la nube. Puedes reproducir tu vista previa animada local con voces y
+                    música dentro de NEXO CINEMA y descargar aquí el paquete completo (guion, cuadros,
+                    subtítulos SRT/VTT y audio).
+                  </p>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('cinema')}
+                className="btn-violet min-h-[42px] shrink-0 rounded-xl px-4 text-xs font-semibold"
+              >
+                Abrir NEXO CINEMA
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('cinema')}
-              className="btn-violet min-h-[42px] shrink-0 rounded-xl px-4 text-xs font-semibold"
-            >
-              Abrir NEXO CINEMA
-            </button>
+            <HideAiLogoSwitch extraNote="Aplica a nuevas imágenes generadas; NexoVerse no exporta video IA en la nube ni añade marcas propias sobre archivos." />
           </div>
 
           {/* 10 Real Export Artifacts */}

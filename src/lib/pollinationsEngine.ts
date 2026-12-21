@@ -1,6 +1,8 @@
 import { CanvasFrame, CharacterData, NexoProject } from '../types';
+import { getHideAiLogoPreference } from './aiLogoPreference';
 
 export const POLLINATIONS_BASE_URL = 'https://image.pollinations.ai/prompt/';
+export const POLLINATIONS_REFERRER = 'manueldarlin430-lgtm.github.io';
 
 export const POLLINATIONS_MIN_INTERVAL_SEC = 46;
 export const POLLINATIONS_MAX_AUTO_RETRIES = 3;
@@ -10,6 +12,9 @@ export const POLLINATIONS_RATE_LIMIT_MESSAGE =
 
 export const POLLINATIONS_RATE_LIMIT_HONESTY_NOTE =
   'Gratis sin clave: aprox. 1 imagen cada 45 segundos; generar todas tarda unos minutos.';
+
+export const POLLINATIONS_WATERMARK_NOTE =
+  'Pollinations gratuito puede incluir su marca en la imagen; NexoVerse solicita nologo=true, pero quitarla depende del nivel/cuenta del proveedor.';
 
 export const POLLINATIONS_HONESTY_NOTE =
   'Gratis sin clave: aprox. 1 imagen cada 45 segundos; generar todas tarda unos minutos. La consistencia se refuerza con ficha fija, estilo fijo y semilla fija; puede variar ligeramente entre cuadros.';
@@ -338,14 +343,22 @@ export function buildConsistentPollinationsPrompt(
   };
 }
 
+/**
+ * Construye la URL pública gratuita de Pollinations sin clave.
+ * - Según la preferencia «Ocultar logo de IA», envía `nologo=true` o `nologo=false`.
+ * - Nota honesta: en el nivel gratuito anónimo Pollinations puede seguir incluyendo su
+ *   marca visible en la imagen; quitarla depende del nivel o cuenta del proveedor.
+ */
 export function buildPollinationsUrl(
   finalPrompt: string,
   width: number,
   height: number,
-  seed: number
+  seed: number,
+  hideAiLogo?: boolean
 ): string {
   const safeSeed = Math.max(1, Math.floor(seed));
-  return `${POLLINATIONS_BASE_URL}${encodeURIComponent(finalPrompt)}?width=${Math.floor(width)}&height=${Math.floor(height)}&seed=${safeSeed}&nologo=true`;
+  const useNoLogo = typeof hideAiLogo === 'boolean' ? hideAiLogo : getHideAiLogoPreference();
+  return `${POLLINATIONS_BASE_URL}${encodeURIComponent(finalPrompt)}?width=${Math.floor(width)}&height=${Math.floor(height)}&seed=${safeSeed}&nologo=${useNoLogo ? 'true' : 'false'}&referrer=${encodeURIComponent(POLLINATIONS_REFERRER)}`;
 }
 
 function parseRetryAfterSec(headerVal: string | null): number | undefined {
@@ -595,7 +608,12 @@ export async function waitForPollinationsCooldown(
 export async function generateFrameImageWithRetry(
   project: NexoProject,
   frame: CanvasFrame,
-  options: { isRegenerate: boolean; timeoutMs?: number; maxAttempts?: number } & QueueRetryCallbacks
+  options: {
+    isRegenerate: boolean;
+    timeoutMs?: number;
+    maxAttempts?: number;
+    hideAiLogo?: boolean;
+  } & QueueRetryCallbacks
 ): Promise<GeneratedPollinationsResult> {
   const baseSeed = getProjectBaseSeed(project);
   const nextAttempt = options.isRegenerate
@@ -604,7 +622,9 @@ export async function generateFrameImageWithRetry(
   const seed = baseSeed + nextAttempt;
   const { width, height, aspectLabel } = getFrameDimensions(frame);
   const { finalPrompt } = buildConsistentPollinationsPrompt(project, frame);
-  const imageUrl = buildPollinationsUrl(finalPrompt, width, height, seed);
+  const hideLogo =
+    typeof options.hideAiLogo === 'boolean' ? options.hideAiLogo : getHideAiLogoPreference();
+  const imageUrl = buildPollinationsUrl(finalPrompt, width, height, seed, hideLogo);
   const timeoutMs = options.timeoutMs ?? 60000;
   const maxAttempts = options.maxAttempts ?? POLLINATIONS_MAX_AUTO_RETRIES;
 
@@ -694,8 +714,8 @@ export async function generateFrameImageWithRetry(
   throw lastError;
 }
 
-export function buildPollinationsTestThumbnailUrl(seed = 42): string {
+export function buildPollinationsTestThumbnailUrl(seed = 42, hideAiLogo?: boolean): string {
   const testPrompt =
     'cinematic anime realism, glowing golden lighthouse under twilight ocean clouds, soft blue mist, crisp details';
-  return buildPollinationsUrl(testPrompt, 512, 288, seed);
+  return buildPollinationsUrl(testPrompt, 512, 288, seed, hideAiLogo);
 }

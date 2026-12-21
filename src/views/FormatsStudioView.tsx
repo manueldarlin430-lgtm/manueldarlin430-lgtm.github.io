@@ -14,6 +14,7 @@ import {
 import { getVoiceProfileForSpeaker } from '../lib/episodeAudio';
 import { StoryboardVisual } from '../components/StoryboardVisual';
 import { VideoPlayerModal } from '../components/VideoPlayerModal';
+import { HideAiLogoSwitch } from '../components/HideAiLogoSwitch';
 
 interface FormatsStudioViewProps {
   project: NexoProject;
@@ -110,6 +111,10 @@ export function FormatsStudioView({
           })}
         </div>
       </div>
+
+      {activeFormat === 'serie_vertical' && (
+        <HideAiLogoSwitch extraNote="Aplica a nuevas imágenes generadas para tu serie vertical; la reproducción local no dibuja logos de IA propios." />
+      )}
 
       {/* Vertical Episode 1 Showcase inside Formatos -> Serie vertical */}
       {activeFormat === 'serie_vertical' && verticalEpisodeFrames.length > 0 && (
