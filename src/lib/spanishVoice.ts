@@ -163,10 +163,10 @@ class NexoSynth extends EventTarget {
       let host = 0;
       const attempt = () => {
         if (gen !== this.generation) { resolve(false); return; }
-        const audio = new Audio();
+        const audio = ((window as any).__nexoAudio ||= new Audio()) as HTMLAudioElement; audio.pause();
         this.audio = audio;
         audio.preload = 'auto';
-        audio.volume = Math.min(1, Math.max(0, u.volume ?? 1));
+        audio.muted = false; audio.volume = 1;
         const rate = Math.min(1.6, Math.max(0.65, (u.rate || 1) * (0.8 + 0.2 * (u.pitch || 1))));
         audio.playbackRate = rate;
         (audio as any).preservesPitch = false;
@@ -194,7 +194,7 @@ class NexoSynth extends EventTarget {
       if (!es) return false;
       const gen = this.generation;
       const n = new NativeUtterance(u.text);
-      n.voice = es; n.lang = es.lang; n.rate = u.rate; n.pitch = u.pitch; n.volume = u.volume;
+      n.voice = es; n.lang = es.lang; n.rate = u.rate; n.pitch = u.pitch; n.volume = 1;
       n.onend = () => this.finish(u, gen, 'end');
       n.onerror = () => this.finish(u, gen, 'error', { error: 'synthesis-failed' });
       nativeSynth.speak(n);
@@ -221,4 +221,4 @@ for (const delay of [0, 300, 1200]) {
   }, delay);
 }
 
-export {};
+const desbloquearAudio = () => { try { const a = ((window as any).__nexoAudio ||= new Audio()) as HTMLAudioElement; a.muted = true; a.volume = 1; a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; void a.play().then(() => { a.pause(); a.muted = false; a.removeAttribute('src'); }).catch(() => { a.muted = false; }); } catch { /* sin audio */ } }; window.addEventListener('pointerdown', desbloquearAudio, { once: true }); window.addEventListener('touchend', desbloquearAudio, { once: true }); window.addEventListener('keydown', desbloquearAudio, { once: true }); export {};
