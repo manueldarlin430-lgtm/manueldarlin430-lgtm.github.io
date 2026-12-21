@@ -45,7 +45,7 @@ export const FREE_GENERATORS: FreeGenerator[] = [
   { id: 'pollinations-turbo', name: 'Pollinations Turbo', provider: 'Pollinations', kind: 'pollinations', notes: 'Gratis sin clave, mas rapido, con semilla. Limite anonimo del proveedor.', seed: true, enabled: true, danbooru: false, width: 1024, height: 576, model: 'turbo' },   { id: 'craiyon', name: 'Craiyon', provider: 'Craiyon', kind: 'craiyon', notes: 'Gratis sin clave. Calidad menor, sin semilla; respaldo cuando los demas agotan cuota.', seed: false, enabled: true, danbooru: false, width: 1024, height: 1024 },
 ];
 
-export const ECLIPSE_TAGS =
+export const CRAIYON_ENTRY = { id: 'craiyon', name: 'Craiyon', provider: 'Craiyon', kind: 'craiyon' as const, notes: 'Gratis sin clave. Calidad menor, sin semilla; respaldo cuando los demas agotan cuota.', seed: false, enabled: true, danbooru: false, width: 1024, height: 1024 }; FREE_GENERATORS.push(CRAIYON_ENTRY);  export const ECLIPSE_TAGS =
   '1girl, 1boy, original characters, standing on a rooftop, watching a total solar eclipse, glowing corona ring, dramatic twilight sky, coastal city below, wind, cinematic composition';
 export const ECLIPSE_EN =
   'Professional anime key visual: two original anime characters standing on a rooftop watching a total solar eclipse with a glowing corona ring over a coastal city at twilight, cinematic composition, highly detailed';
