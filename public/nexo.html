@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXO UNIDO — NexoVerse Studio + NEXO MUSIC FORGE</title>
+<meta name="description" content="Una sola aplicación gratuita: video, imágenes, música y efectos. NexoVerse Studio y NEXO MUSIC FORGE unidos en una sola página.">
+<link rel="icon" href="/icon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;background:#070812;color:#f4f1ff}
+a{color:#c4b5fd}header{position:sticky;top:0;z-index:20;background:rgba(7,8,18,.92);backdrop-filter:blur(14px);border-bottom:1px solid #312e5f;padding:14px 18px}
+.brand{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.logo{font-size:42px}.brand h1{margin:0;font-size:clamp(28px,5vw,52px);letter-spacing:.04em;background:linear-gradient(90deg,#fff,#a78bfa,#22d3ee,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{margin:2px 0;color:#cbd5e1}.badge{background:#14532d;color:#bbf7d0;border:1px solid #22c55e;padding:5px 10px;border-radius:999px;font-weight:700}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}button,.btn{border:1px solid #5b4bc4;background:#1b1740;color:#fff;padding:11px 16px;border-radius:999px;cursor:pointer;font-weight:800;text-decoration:none;display:inline-block}button:hover,.btn:hover{background:#2e2470}button.active{background:linear-gradient(90deg,#7c3aed,#db2777,#0891b2);border-color:#fff}.primary{background:linear-gradient(90deg,#7c3aed,#db2777)}.cyan{background:#164e63}.green{background:#14532d}
+main{max-width:1500px;margin:auto;padding:22px}.sec{display:none}.sec.on{display:block}.hero{padding:44px 28px;border-radius:30px;background:radial-gradient(circle at 20% 10%,#7c3aed88,transparent 35%),radial-gradient(circle at 85% 20%,#db277788,transparent 35%),linear-gradient(135deg,#11112e,#071a2e);border:1px solid #4c3fa3;box-shadow:0 24px 70px #0008}
+.hero h2{font-size:clamp(34px,6vw,72px);line-height:1.02;margin:8px 0}.hero p{font-size:clamp(17px,2.4vw,24px);color:#e2e8f0;max-width:950px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:18px 0}.card{background:#111128;border:1px solid #332e66;border-radius:22px;padding:22px}.card h3{font-size:25px;margin:8px 0}.card p{color:#cbd5e1;line-height:1.55}.icon{font-size:44px}
+label{display:block;font-weight:800;margin:14px 0 6px}input,select,textarea{width:100%;padding:13px;border-radius:14px;border:1px solid #4c3fa3;background:#0b0b20;color:#fff;font-size:16px}input[type=range]{padding:0}
+.frameWrap{background:#0b0b20;border:1px solid #4c3fa3;border-radius:24px;overflow:hidden}iframe{width:100%;height:calc(100vh - 235px);min-height:620px;border:0;background:#fff}.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:14px 16px;background:#141233}
+.studio{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,.85fr);gap:18px}@media(max-width:900px){.studio{grid-template-columns:1fr}iframe{height:72vh}}
+canvas{width:100%;height:auto;border-radius:22px;border:1px solid #6d5df0;background:#111;box-shadow:0 20px 60px #0009}video{width:100%;border-radius:18px;margin-top:14px;background:#000}.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.status{background:#052e16;border:1px solid #22c55e;color:#dcfce7;padding:13px;border-radius:14px;min-height:48px}small{color:#a5b4fc}footer{padding:30px;text-align:center;color:#94a3b8}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><div class="logo">🎬🎵</div><div><h1>NEXO UNIDO</h1><p><b>NexoVerse Studio</b> + <b>NEXO MUSIC FORGE</b> · Video, imágenes, música y efectos en una sola aplicación</p></div><span class="badge">GRATIS en GitHub Pages</span></div>
+<nav>
+<button data-tab="inicio" class="active">🏠 Inicio unido</button>
+<button data-tab="verse">🎬 Video e imágenes</button>
+<button data-tab="forge">🎵 Música</button>
+<button data-tab="crear">✨ Crear todo</button>
+<button data-tab="efectos">🔊 Efectos y voz</button>
+</nav>
+</header>
+<main>
+<section id="sec-inicio" class="sec on">
+<div class="hero"><span class="badge">UNA SOLA PÁGINA · SIN PAGAR · SIN INSTALAR</span><h2>Tu universo y tu música,<br>por fin en el mismo lugar.</h2><p>Crea historias, anime, manga, series verticales, imágenes y video con NexoVerse Studio. Compone canciones, ritmos y voces con NEXO MUSIC FORGE. Y mezcla todo con efectos, sin salir de esta página.</p><div class="row"><button class="primary" onclick="showTab('crear')">✨ Crear video + música ahora</button><button onclick="showTab('verse')">🎬 Abrir NexoVerse</button><button onclick="showTab('forge')">🎵 Abrir Music Forge</button></div></div>
+<div class="grid">
+<div class="card"><div class="icon">🎬</div><h3>Video e imágenes</h3><p>Anime, manga, novela, serie vertical, personajes, escenas, voces del navegador y exportación desde NexoVerse Studio.</p><button onclick="showTab('verse')">Entrar</button></div>
+<div class="card"><div class="icon">🎵</div><h3>Música completa</h3><p>Compositor, piano roll, DAW, biblioteca, voces, mezcla y exportación desde NEXO MUSIC FORGE.</p><button onclick="showTab('forge')">Entrar</button></div>
+<div class="card"><div class="icon">✨</div><h3>Crear todo junto</h3><p>Genera una portada PNG y graba un video WebM de 6 segundos con la escena animada y la música sonando.</p><button onclick="showTab('crear')">Crear</button></div>
+<div class="card"><div class="icon">🔊</div><h3>Efectos y voz</h3><p>Explosión, láser, campana, magia, eco, cueva, teléfono, filtros de imagen y voz en español.</p><button onclick="showTab('efectos')">Probar</button></div>
+</div>
+<div class="card"><h3>📌 Proyecto compartido</h3><p>Escribe el título y la idea una sola vez. Se guardan en este navegador y aparecen en tu portada y tu video.</p><label>Título del proyecto</label><input id="projectTitle" value="Mi historia NEXO" maxlength="70"><label>Idea, escena o letra</label><textarea id="idea" rows="3">Un héroe despierta en una ciudad de neón y escucha la canción que puede salvar su mundo.</textarea></div>
+</section>
+
+<section id="sec-verse" class="sec"><div class="frameWrap"><div class="bar"><b>🎬 NexoVerse Studio — video, imágenes, anime, manga y series</b><a class="btn" href="/" target="_blank" rel="noopener">Abrir en pantalla completa ↗</a></div><iframe id="verseFrame" data-src="/" title="NexoVerse Studio" allow="microphone; camera; autoplay; clipboard-write"></iframe></div></section>
+
+<section id="sec-forge" class="sec"><div class="frameWrap"><div class="bar"><b>🎵 NEXO MUSIC FORGE — compositor, piano roll, DAW y voces</b><a class="btn" href="/nexo-music-forge/" target="_blank" rel="noopener">Abrir en pantalla completa ↗</a></div><iframe id="forgeFrame" data-src="/nexo-music-forge/" title="NEXO MUSIC FORGE" allow="microphone; autoplay; clipboard-write"></iframe></div></section>
+
+<section id="sec-crear" class="sec">
+<h2>✨ Estudio unido: imagen + video + música + efectos</h2>
+<div class="studio">
+<div><canvas id="stage" width="1280" height="720"></canvas><video id="outVideo" controls playsinline style="display:none"></video><div class="row"><a id="dlVideo" class="btn green" style="display:none" download="nexo-unido-video.webm">⬇️ Descargar video creado</a></div><div id="mediaPreview"></div></div>
+<div class="card">
+<label>Estilo visual</label><select id="styleSel"><option value="neon">🌆 Ciudad de neón</option><option value="anime">🌸 Anime al amanecer</option><option value="espacio">🚀 Espacio infinito</option><option value="cine">🎥 Cine dorado</option></select>
+<label>Efecto visual</label><select id="fxSel"><option value="particulas">✨ Partículas</option><option value="lluvia">🌧️ Lluvia</option><option value="nieve">❄️ Nieve</option><option value="brillo">💫 Brillo mágico</option><option value="glitch">📺 Glitch</option><option value="ninguno">Sin efecto</option></select>
+<label>Género musical</label><select id="genreSel"><option value="epica">🎻 Épica de anime</option><option value="electronica">🎹 Electrónica</option><option value="balada">💜 Balada</option><option value="urbana">🔥 Urbana</option></select>
+<label>Tempo: <span id="tempoVal">112</span> BPM</label><input id="tempo" type="range" min="70" max="160" value="112">
+<label>Volumen</label><input id="vol" type="range" min="0" max="100" value="80">
+<div class="row"><button class="primary" id="playMusic">▶️ Reproducir música</button><button id="stopMusic">⏹️ Detener</button></div>
+<div class="row"><button class="cyan" id="dlImage">🖼️ Descargar imagen PNG</button><button class="green" id="recVideo">🎥 Grabar video 6 s con música</button></div>
+<label>Usar tu imagen de fondo</label><input id="imgUp" type="file" accept="image/*">
+<label>Ver tu video aquí</label><input id="vidUp" type="file" accept="video/*">
+<label>Escuchar tu música aquí</label><input id="audUp" type="file" accept="audio/*">
+<p class="status" id="status">Listo. Pulsa reproducir, descarga la portada o graba tu video.</p>
+<small>Todo se crea en tu navegador. No se sube tu archivo a ningún servidor.</small>
+</div></div>
+</section>
+
+<section id="sec-efectos" class="sec">
+<h2>🔊 Efectos, filtros y voz</h2>
+<div class="grid">
+<div class="card"><h3>💥 Efectos de sonido</h3><div class="row"><button data-sfx="explosion">💥 Explosión</button><button data-sfx="laser">🔫 Láser</button><button data-sfx="campana">🔔 Campana</button><button data-sfx="magia">✨ Magia</button><button data-sfx="subida">🚀 Subida</button><button data-sfx="golpe">🥁 Golpe</button></div><label>Efecto para la música</label><select id="audioFxSel"><option value="limpio">Limpio</option><option value="eco">Eco</option><option value="cueva">Cueva</option><option value="telefono">Teléfono antiguo</option></select><p><small>Elige el efecto y vuelve a “Crear todo” para escuchar la música transformada.</small></p></div>
+<div class="card"><h3>🎨 Filtros de la escena</h3><label>Brillo</label><input id="bright" type="range" min="50" max="160" value="100"><label>Contraste</label><input id="contrast" type="range" min="50" max="180" value="100"><label>Color</label><input id="satur" type="range" min="0" max="220" value="115"><div class="row"><button onclick="showTab('crear')">Ver la escena 🎬</button></div></div>
+<div class="card"><h3>🗣️ Voz en español</h3><label>Texto para narrar</label><textarea id="voiceText" rows="4">Bienvenido a Nexo Unido. Aquí nacen tus historias, tus imágenes, tu video y tu música.</textarea><div class="row"><button class="primary" id="speakBtn">▶️ Escuchar voz</button><button id="stopVoice">⏹️ Detener voz</button></div></div>
+</div>
+</section>
+</main>
+<footer>NEXO UNIDO · NexoVerse Studio + NEXO MUSIC FORGE · Gratis en GitHub Pages<br><a href="https://github.com/manueldarlin430-lgtm/manueldarlin430-lgtm.github.io" target="_blank" rel="noopener">Código de NexoVerse</a> · <a href="https://github.com/manueldarlin430-lgtm/nexo-music-forge" target="_blank" rel="noopener">Código de Music Forge</a></footer>
+<script>
+const $=id=>document.getElementById(id);
+function showTab(name){document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id==='sec-'+name));document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));const f=name==='verse'?$('verseFrame'):name==='forge'?$('forgeFrame'):null;if(f&&!f.src)f.src=f.dataset.src;window.scrollTo({top:0,behavior:'smooth'});location.hash=name}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+['projectTitle','idea'].forEach(id=>{const v=localStorage.getItem('nexo-'+id);if(v)$(id).value=v;$(id).addEventListener('input',()=>localStorage.setItem('nexo-'+id,$(id).value))});
+let AC,master,filterNode,delayNode,delayGain,recDest,playing=false,step=0,timer=null,bgImg=null;
+function ensureAudio(){if(AC){AC.resume();return}AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=$('vol').value/100;filterNode=AC.createBiquadFilter();filterNode.type='lowpass';filterNode.frequency.value=18000;delayNode=AC.createDelay(1);delayNode.delayTime.value=.28;const fb=AC.createGain();fb.gain.value=.35;delayGain=AC.createGain();delayGain.gain.value=0;recDest=AC.createMediaStreamDestination();master.connect(filterNode);filterNode.connect(AC.destination);filterNode.connect(recDest);master.connect(delayNode);delayNode.connect(fb);fb.connect(delayNode);delayNode.connect(delayGain);delayGain.connect(filterNode)}
+function note(f,t,d,type,v){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05)}
+function noise(t,d,v,fc){const len=AC.sampleRate*d,buf=AC.createBuffer(1,len,AC.sampleRate),ch=buf.getChannelData(0);for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*(1-i/len);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=buf;f.type='lowpass';f.frequency.value=fc;g.gain.value=v;s.connect(f);f.connect(g);g.connect(master);s.start(t)}
+const scales={epica:[220,261.63,329.63,392,523.25,659.25],electronica:[196,246.94,293.66,392,493.88,587.33],balada:[174.61,220,261.63,329.63,440,523.25],urbana:[164.81,196,246.94,293.66,392,493.88]};
+const melody=[0,2,4,3,5,4,2,1,0,2,4,5,4,3,2,1];
+function playStep(){const sc=scales[$('genreSel').value],t=AC.currentTime+.03,s=step%16;note(sc[melody[s]],t,.42,$('genreSel').value==='electronica'?'sawtooth':'triangle',.16);if(s%4===0)note(sc[0]/2,t,.8,'sine',.28);if(s%4===2)noise(t,.08,.12,5000);if(s%2===0)noise(t,.03,.035,9000);step++}
+function startMusic(){ensureAudio();if(playing)return;playing=true;step=0;playStep();timer=setInterval(playStep,60000/Number($('tempo').value)/2);$('status').textContent='🎵 Música sonando. Ahora puedes grabar el video con esta música.'}
+function stopMusic(){playing=false;clearInterval(timer);$('status').textContent='Música detenida.'}
+$('playMusic').onclick=startMusic;$('stopMusic').onclick=stopMusic;
+$('tempo').oninput=e=>{$('tempoVal').textContent=e.target.value;if(playing){clearInterval(timer);timer=setInterval(playStep,60000/Number(e.target.value)/2)}};
+$('vol').oninput=e=>{if(master)master.gain.value=e.target.value/100};
+$('audioFxSel').onchange=e=>{ensureAudio();const v=e.target.value;filterNode.frequency.value=v==='telefono'?1200:18000;delayNode.delayTime.value=v==='cueva'?.45:.28;delayGain.gain.value=v==='eco'?.35:v==='cueva'?.55:0};
+function sfx(kind){ensureAudio();const t=AC.currentTime;if(kind==='explosion')noise(t,1.1,.7,500);else if(kind==='golpe'){note(70,t,.5,'sine',.6);noise(t,.2,.3,800)}else if(kind==='campana'){[880,1320,1760].forEach((f,i)=>note(f,t,.9,'sine',.22/(i+1)))}else if(kind==='magia'){[523,659,784,1046,1318].forEach((f,i)=>note(f,t+i*.09,.45,'triangle',.18))}else{const o=AC.createOscillator(),g=AC.createGain();o.type=kind==='laser'?'sawtooth':'sine';o.frequency.setValueAtTime(kind==='laser'?1400:180,t);o.frequency.exponentialRampToValueAtTime(kind==='laser'?120:1400,t+.55);g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.6);o.connect(g);g.connect(master);o.start(t);o.stop(t+.65)}}
+document.querySelectorAll('[data-sfx]').forEach(b=>b.onclick=()=>sfx(b.dataset.sfx));
+const cv=$('stage'),ctx=cv.getContext('2d');
+const pal={neon:['#12002e','#3b0764','#db2777','#22d3ee'],anime:['#2e1065','#9d4edd','#ff8fab','#ffd166'],espacio:['#020617','#172554','#7c3aed','#67e8f9'],cine:['#1c1005','#713f12','#d97706','#fde68a']};
+function wrap(text,x,y,max,lh){const words=text.split(' ');let line='',yy=y;for(const w of words){const test=line?line+' '+w:w;if(ctx.measureText(test).width>max&&line){ctx.fillText(line,x,yy);line=w;yy+=lh}else line=test}if(line)ctx.fillText(line,x,yy);return yy}
+function draw(now){const t=now/1000,p=pal[$('styleSel').value],W=1280,H=720;const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,p[0]);g.addColorStop(.62,p[1]);g.addColorStop(1,'#050510');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);if(bgImg){const s=Math.max(W/bgImg.width,H/bgImg.height);ctx.globalAlpha=.72;ctx.drawImage(bgImg,(W-bgImg.width*s)/2,(H-bgImg.height*s)/2,bgImg.width*s,bgImg.height*s);ctx.globalAlpha=1;ctx.fillStyle='rgba(5,5,25,.35)';ctx.fillRect(0,0,W,H)}
+ctx.fillStyle=p[3];ctx.shadowColor=p[2];ctx.shadowBlur=55;ctx.beginPath();ctx.arc(1010,155+Math.sin(t)*12,72,0,7);ctx.fill();ctx.shadowBlur=0;
+for(let i=0;i<110;i++){const x=(i*137)%W,y=(i*83)%430;ctx.globalAlpha=.35+.55*Math.abs(Math.sin(t*2+i));ctx.fillStyle='#fff';ctx.fillRect(x,y,3,3)}ctx.globalAlpha=1;
+ctx.fillStyle='rgba(8,8,28,.88)';ctx.beginPath();ctx.moveTo(0,610);for(let x=0;x<=W;x+=80)ctx.lineTo(x,500+Math.sin(x*.012+t*.15)*55-((x*7)%90));ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+for(let i=0;i<18;i++){const x=i*76+8,h=90+((i*53)%170);ctx.fillStyle='rgba(10,10,35,.95)';ctx.fillRect(x,650-h,58,h);ctx.fillStyle=p[3];for(let j=0;j<7;j++)if((i+j)%3)ctx.fillRect(x+10+(j%3)*16,665-h+Math.floor(j/3)*24,7,10)}
+const hx=640+Math.sin(t*1.4)*18,hy=500+Math.sin(t*2.2)*8;ctx.fillStyle='#050510';ctx.beginPath();ctx.arc(hx,hy-88,42,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(hx-58,hy+95);ctx.quadraticCurveTo(hx,hy-55,hx+58,hy+95);ctx.closePath();ctx.fill();ctx.strokeStyle=p[2];ctx.lineWidth=5;ctx.stroke();
+ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='#000';ctx.shadowBlur=18;ctx.font='900 72px system-ui,Arial';wrap(($('projectTitle').value||'Mi historia NEXO').toUpperCase(),640,118,1040,76);ctx.font='600 29px system-ui,Arial';ctx.fillStyle='#e0e7ff';wrap($('idea').value||'',640,245,900,38);ctx.font='800 25px system-ui,Arial';ctx.fillStyle=p[3];ctx.fillText('NEXOVERSE STUDIO  ✦  NEXO MUSIC FORGE',640,678);ctx.shadowBlur=0;
+const fx=$('fxSel').value;if(fx==='lluvia'){ctx.strokeStyle='rgba(165,243,252,.75)';ctx.lineWidth=2;for(let i=0;i<130;i++){const x=(i*97+t*420)%W,y=(i*61+t*760)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-9,y+28);ctx.stroke()}}else if(fx==='nieve'||fx==='particulas'){for(let i=0;i<130;i++){const x=(i*89+Math.sin(t+i)*35+W)%W,y=(i*67+t*(fx==='nieve'?55:28))%H;ctx.globalAlpha=.45+.5*Math.sin(t*3+i)**2;ctx.fillStyle=fx==='nieve'?'#fff':p[3];ctx.beginPath();ctx.arc(x,y,fx==='nieve'?4:3,0,7);ctx.fill()}ctx.globalAlpha=1}else if(fx==='brillo'){const r=260+Math.sin(t*3)*70,rg=ctx.createRadialGradient(640,330,10,640,330,r);rg.addColorStop(0,'rgba(255,255,255,.55)');rg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=rg;ctx.fillRect(0,0,W,H)}else if(fx==='glitch'){for(let i=0;i<14;i++){ctx.fillStyle=i%2?'rgba(34,211,238,.35)':'rgba(244,114,182,.35)';ctx.fillRect(((i*173+t*260)%W)-80,(i*97)%H,220,9)}}
+requestAnimationFrame(draw)}requestAnimationFrame(draw);
+function applyFilter(){$('stage').style.filter='brightness('+$('bright').value+'%) contrast('+$('contrast').value+'%) saturate('+$('satur').value+'%)'}
+['bright','contrast','satur'].forEach(id=>$(id).oninput=applyFilter);applyFilter();
+$('dlImage').onclick=()=>cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='nexo-unido-portada.png';a.click();$('status').textContent='🖼️ Imagen PNG creada y descargada.'},'image/png');
+$('recVideo').onclick=()=>{ensureAudio();if(!playing)startMusic();const stream=cv.captureStream(30);recDest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')?'video/webm;codecs=vp9,opus':'video/webm';const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000}),chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{const url=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));$('outVideo').src=url;$('outVideo').style.display='block';$('dlVideo').href=url;$('dlVideo').style.display='inline-block';$('recVideo').disabled=false;$('status').textContent='✅ Video creado con imagen, efectos y música. Reprodúcelo o descárgalo debajo de la escena.'};$('recVideo').disabled=true;$('status').textContent='🎥 Grabando 6 segundos… no cierres la página.';rec.start();setTimeout(()=>rec.stop(),6000)};
+$('imgUp').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{bgImg=im;$('status').textContent='🖼️ Tu imagen ya es el fondo de la escena.'};im.src=URL.createObjectURL(f)};
+$('vidUp').onchange=e=>{const f=e.target.files[0];if(f)$('mediaPreview').innerHTML='<video controls playsinline src="'+URL.createObjectURL(f)+'"></video>'};
+$('audUp').onchange=e=>{const f=e.target.files[0];if(f)$('mediaPreview').innerHTML='<audio controls style="width:100%;margin-top:14px" src="'+URL.createObjectURL(f)+'"></audio>'};
+$('speakBtn').onclick=()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance($('voiceText').value);u.lang='es-ES';u.rate=.95;speechSynthesis.speak(u)};
+$('stopVoice').onclick=()=>speechSynthesis.cancel();
+const start=(location.hash||'').slice(1);if(['inicio','verse','forge','crear','efectos'].includes(start))showTab(start);
+</script>
+</body>
+</html>
