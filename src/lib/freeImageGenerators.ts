@@ -46,7 +46,7 @@ export const FREE_GENERATORS: FreeGenerator[] = [
 ];
 
 export const CRAIYON_ENTRY = { id: 'craiyon', name: 'Craiyon', provider: 'Craiyon', kind: 'craiyon' as const, notes: 'Gratis sin clave. Calidad menor, sin semilla; respaldo cuando los demas agotan cuota.', seed: false, enabled: false, danbooru: false, width: 1024, height: 1024 }; // Probados con la escena del eclipse el 2026-12-21: estos funcionaron y van primero en Automático. const PROVEN_FIRST = ['hf-noobai-xl', 'hf-flux-schnell', 'hf-z-image-turbo', 'pollinations-flux', 'pollinations-turbo']; FREE_GENERATORS.sort((a, b) => {   const ia = PROVEN_FIRST.indexOf(a.id);   const ib = PROVEN_FIRST.indexOf(b.id);   return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });  export const ECLIPSE_TAGS =
-  '1girl, 1boy, original characters, standing on a rooftop, watching a total solar eclipse, glowing corona ring, dramatic twilight sky, coastal city below, wind, cinematic composition';
+  export const ECLIPSE_TAGS = '1girl, 1boy, original characters, standing on a rooftop, watching a total solar eclipse, glowing corona ring, dramatic twilight sky, coastal city below, wind, cinematic composition';
 export const ECLIPSE_EN =
   'Professional anime key visual: two original anime characters standing on a rooftop watching a total solar eclipse with a glowing corona ring over a coastal city at twilight, cinematic composition, highly detailed';
 export const ANIME_NEGATIVE =
