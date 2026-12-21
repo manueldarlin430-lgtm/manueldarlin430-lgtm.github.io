@@ -165,7 +165,7 @@ class NexoSynth extends EventTarget {
         if (gen !== this.generation) { resolve(false); return; }
         const audio = ((window as any).__nexoAudio ||= new Audio()) as HTMLAudioElement; audio.pause();
         this.audio = audio;
-        audio.preload = 'auto';
+        audio.preload = 'auto'; audio.referrerPolicy = 'no-referrer';
         audio.muted = false; audio.volume = 1;
         const rate = Math.min(1.6, Math.max(0.65, (u.rate || 1) * (0.8 + 0.2 * (u.pitch || 1))));
         audio.playbackRate = rate;
