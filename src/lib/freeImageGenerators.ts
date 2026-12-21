@@ -27,10 +27,10 @@ export interface FreeGenerator {
 const HF_ANIMAGINE = 'https://asahina2k-animagine-xl-4-0.hf.space';
 const HF_NOOBAI = 'https://gokaygokay-noobai-animagine-t-ponynai3.hf.space';
 
-export const FREE_GENERATORS: FreeGenerator[] = [
+export const FREE_GENERATORS: FreeGenerator[] = [   { id: 'hf-z-image-turbo', name: 'Z-Image-Turbo ⭐ rostro nítido (recomendado)', provider: 'Hugging Face', kind: 'gradio', notes: 'RECOMENDADO para caras nítidas sin borrosidad: primer plano del protagonista, ojos y rasgos detallados. Gratis sin cuenta ni pago. Probado con protagonista masculino el 21/12/2026: rostro nítido en 15 s.', seed: true, enabled: true, danbooru: false, width: 1024, height: 1024, steps: 8, cfg: 0, base: 'https://mrfakename-z-image-turbo.hf.space', apiName: '/generate_image' },
   { id: 'hf-noobai-xl', name: 'NoobAI-XL v1.1', provider: 'Hugging Face', kind: 'gradio', notes: 'Anime SDXL de alta calidad, etiquetas danbooru. Gratis sin cuenta; cuota ZeroGPU. Funcionó en la prueba del eclipse (7 s).', seed: true, enabled: true, danbooru: true, width: 1024, height: 576, model: 'NoobAI-XL-v1.1', base: HF_NOOBAI, apiName: 'generate_image' },
   { id: 'hf-flux-schnell', name: 'FLUX.1 schnell', provider: 'Hugging Face', kind: 'gradio', notes: 'Modelo general muy bueno con prompt en lenguaje natural (pide estilo anime). Gratis sin cuenta. Funcionó en la prueba (12 s).', seed: true, enabled: true, danbooru: false, width: 1024, height: 576, base: 'https://black-forest-labs-flux-1-schnell.hf.space', apiName: 'infer' },
-  { id: 'hf-z-image-turbo', name: 'Z-Image-Turbo', provider: 'Hugging Face', kind: 'gradio', notes: 'Modelo general rapido, prompt en lenguaje natural. Gratis sin cuenta. Funcionó en la prueba (4 s).', seed: true, enabled: true, danbooru: false, width: 1024, height: 576, base: 'https://mrfakename-z-image-turbo.hf.space', apiName: 'generate_image' },
+  { id: 'hf-z-image-turbo-respaldo', name: 'Z-Image-Turbo (respaldo)', provider: 'Hugging Face', kind: 'gradio', notes: 'Modelo general rapido, prompt en lenguaje natural. Gratis sin cuenta. Funcionó en la prueba (4 s).', seed: true, enabled: true, danbooru: false, width: 1024, height: 576, base: 'https://mrfakename-z-image-turbo.hf.space', apiName: 'generate_image' },
   { id: 'pollinations-flux', name: 'Pollinations Flux', provider: 'Pollinations', kind: 'pollinations', notes: 'Gratis sin clave, con semilla. Funcionó en la prueba (9 s). Limite anonimo del proveedor.', seed: true, enabled: true, danbooru: false, width: 1024, height: 576, model: 'flux' },
   { id: 'pollinations-turbo', name: 'Pollinations Turbo', provider: 'Pollinations', kind: 'pollinations', notes: 'Gratis sin clave, mas rapido, con semilla. Funcionó en la prueba. Limite anonimo del proveedor.', seed: true, enabled: true, danbooru: false, width: 1024, height: 576, model: 'turbo' },
   { id: 'hf-animagine-xl-4', name: 'Animagine XL 4.0', provider: 'Hugging Face', kind: 'gradio', notes: 'Anime profesional SDXL. En la prueba dio error del espacio (cuota ZeroGPU); re-probar luego.', seed: true, enabled: true, danbooru: true, width: 1216, height: 832, base: HF_ANIMAGINE, apiName: 'generate' },
@@ -51,7 +51,7 @@ export const ECLIPSE_EN =
   'Professional anime key visual: two original anime characters standing on a rooftop watching a total solar eclipse with a glowing corona ring over a coastal city at twilight, cinematic composition, highly detailed';
 export const ANIME_NEGATIVE =
   'lowres, bad anatomy, bad hands, extra fingers, missing fingers, worst quality, low quality, blurry, watermark, text, logo';
-const QUALITY_TAGS = 'masterpiece, best quality, newest, absurdres';
+const QUALITY_TAGS = 'masterpiece, best quality, newest, absurdres, sharp focus, detailed face, detailed eyes';
 
 export interface GenOutcome { url: string; generatorId: string; ms: number; note?: string }
 export interface TestRecord { ok: boolean; ms: number; at: string; error?: string; url?: string }
@@ -80,7 +80,7 @@ export function isActive(gen: FreeGenerator, tests: Record<string, TestRecord>):
 
 function buildPrompt(gen: FreeGenerator, prompt: string): string {
   const p = prompt.trim();
-  if (gen.danbooru && !p.toLowerCase().includes('masterpiece')) return p + ', ' + QUALITY_TAGS;
+  if (gen.danbooru) return p.toLowerCase().includes('masterpiece') ? p + ', sharp focus, detailed face, detailed eyes' : p + ', ' + QUALITY_TAGS; if (!p.toLowerCase().includes('sharp')) return p + ', sharp detailed face in perfect focus, detailed eyes, crisp facial features, no blur, no distorted face';
   return p;
 }
 
