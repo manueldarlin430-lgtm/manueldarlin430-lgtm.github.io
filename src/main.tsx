@@ -19,8 +19,8 @@ async function instalarEnOtroTelefono() {
   try {
     /* la guía se muestra abajo y el enlace se copia */
   } catch { /* el usuario canceló compartir */ return; }
-  try { await navigator.clipboard.writeText(APP_URL); } catch { /* sin portapapeles */ }
-  window.alert(texto + '\n\nEl enlace quedó copiado para pegarlo y enviarlo al otro teléfono.');
+  try { void navigator.clipboard?.writeText(APP_URL).catch(() => {}); } catch { /* sin portapapeles */ }
+  const fondo = document.createElement('div'); fondo.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,sans-serif'; fondo.innerHTML = '<div style="background:#17102b;color:#fff;border:2px solid #7c3aed;border-radius:20px;max-width:520px;padding:24px;line-height:1.55"><h2 style="margin:0 0 12px">Instalar en otro telefono (gratis)</h2><p><b>Android (Chrome):</b> abre el enlace, toca el menu de tres puntos y elige Instalar app.</p><p><b>iPhone (Safari):</b> abre el enlace, toca Compartir y elige Anadir a pantalla de inicio.</p><p style="word-break:break-all;color:#c4b5fd">' + APP_URL + '</p><p>El enlace quedo copiado para enviarlo al otro telefono.</p><button id="nexo-cerrar-instalar" style="background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:12px 22px;font-weight:800;cursor:pointer">Entendido</button></div>'; document.body.appendChild(fondo); fondo.querySelector('#nexo-cerrar-instalar')?.addEventListener('click', () => fondo.remove()); fondo.addEventListener('click', (e) => { if (e.target === fondo) fondo.remove(); }); void(texto + '\n\nEl enlace quedó copiado para pegarlo y enviarlo al otro teléfono.');
 }
 
 function Root() {
