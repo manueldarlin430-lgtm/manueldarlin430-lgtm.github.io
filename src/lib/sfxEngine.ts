@@ -22,7 +22,7 @@ export const SFX_LIBRARY: SfxDef[] = [
   { id: 'aterrizaje', name: 'Aterrizaje / caída', emoji: '💥', category: 'Acción', duration: 0.6, keywords: ['aterriza', 'cae', 'caida', 'caída', 'land', 'fall'] },
   { id: 'cuerpo-cae', name: 'Cuerpo que cae', emoji: '🫠', category: 'Acción', duration: 0.9, keywords: ['se desploma', 'cuerpo cae', 'desmayo', 'collapse'] },
   { id: 'espada', name: 'Espada (corte)', emoji: '⚔️', category: 'Armas', duration: 0.7, keywords: ['espada', 'katana', 'corte', 'slash', 'sword'] },
-  { id: 'espadas-chocan', name: 'Espadas que chocan', emoji: '🤺', category: 'Armas', duration: 0.8, keywords: ['chocan las espadas', 'duelo', 'clash', 'metal'] },
+  { id: 'espadas-chocan', name: 'Espadas que chocan', emoji: '🤺', category: 'Armas', duration: 0.8, keywords: ['chocan las espadas', 'espadas chocan', 'espadas que chocan', 'duelo', 'clash', 'metal'] },
   { id: 'disparo', name: 'Disparo', emoji: '🔫', category: 'Armas', duration: 0.6, keywords: ['disparo', 'dispara', 'pistola', 'gunshot', 'shot'] },
   { id: 'explosion', name: 'Explosión', emoji: '🧨', category: 'Armas', duration: 2.2, keywords: ['explosion', 'explosión', 'explota', 'bomba', 'boom'] },
   { id: 'laser', name: 'Láser / energía', emoji: '🔫', category: 'Armas', duration: 0.6, keywords: ['laser', 'láser', 'rayo de energia', 'blaster'] },
@@ -207,7 +207,7 @@ export function detectCues(script: string): SfxCue[] {
     const ids = hits.map((h) => h.sfx.id);
     const filtered = hits.filter((h) => {
       if (h.sfx.id === 'pasos' && ids.includes('correr')) return false;
-      if (h.sfx.id === 'golpe' && (ids.includes('patada') || ids.includes('bofetada'))) return false;
+      // golpe y patada pueden sonar en la misma linea
       return true;
     });
     filtered.forEach((hit, i) => {
