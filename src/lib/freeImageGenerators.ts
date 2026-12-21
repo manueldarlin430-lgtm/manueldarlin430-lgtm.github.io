@@ -4,7 +4,7 @@
 // Honestidad: son servicios gratuitos de terceros; pueden dar cola, cuota o error.
 // Aqui nunca se inventa una imagen ni un estado: si falla, se muestra el error real.
 
-export type GeneratorKind = 'gradio' | 'horde' | 'pollinations';
+export type GeneratorKind = 'gradio' | 'horde' | 'pollinations' | 'craiyon';
 
 export interface FreeGenerator {
   id: string;
@@ -42,7 +42,7 @@ export const FREE_GENERATORS: FreeGenerator[] = [
   { id: 'horde-counterfeit', name: 'Counterfeit', provider: 'AI Horde', kind: 'horde', notes: 'Anime SD1.5 estilo ilustracion, anonimo, con semilla.', seed: true, enabled: true, danbooru: true, width: 768, height: 512, model: 'Counterfeit' },
   { id: 'horde-meinamix', name: 'MeinaMix', provider: 'AI Horde', kind: 'horde', notes: 'Anime SD1.5, anonimo, con semilla.', seed: true, enabled: true, danbooru: true, width: 768, height: 512, model: 'MeinaMix' },
   { id: 'pollinations-flux', name: 'Pollinations Flux', provider: 'Pollinations', kind: 'pollinations', notes: 'Gratis sin clave, con semilla. Limite anonimo del proveedor (puede decir ocupado/limite).', seed: true, enabled: true, danbooru: false, width: 1024, height: 576, model: 'flux' },
-  { id: 'pollinations-turbo', name: 'Pollinations Turbo', provider: 'Pollinations', kind: 'pollinations', notes: 'Gratis sin clave, mas rapido, con semilla. Limite anonimo del proveedor.', seed: true, enabled: true, danbooru: false, width: 1024, height: 576, model: 'turbo' },
+  { id: 'pollinations-turbo', name: 'Pollinations Turbo', provider: 'Pollinations', kind: 'pollinations', notes: 'Gratis sin clave, mas rapido, con semilla. Limite anonimo del proveedor.', seed: true, enabled: true, danbooru: false, width: 1024, height: 576, model: 'turbo' },   { id: 'craiyon', name: 'Craiyon', provider: 'Craiyon', kind: 'craiyon', notes: 'Gratis sin clave. Calidad menor, sin semilla; respaldo cuando los demas agotan cuota.', seed: false, enabled: true, danbooru: false, width: 1024, height: 1024 },
 ];
 
 export const ECLIPSE_TAGS =
@@ -148,7 +148,7 @@ async function genPollinations(gen: FreeGenerator, prompt: string, seed: number,
 // ---------- Hugging Face Spaces (Gradio) ----------
 function gradioData(gen: FreeGenerator, prompt: string, seed: number): unknown[] {
   if (gen.id === 'hf-animagine-xl-4') {
-    return [prompt, ANIME_NEGATIVE, seed, gen.width, gen.height, 5, 28, 'Euler a', QUALITY_TAGS, 'None', '16:9'];
+    return [prompt, ANIME_NEGATIVE, seed, 1216, 832, 5, 28, 'Euler a', '1216 x 832', '(None)', false, 0.55, 1.5, true];
   }
   if (gen.id === 'hf-flux-schnell') {
     return [prompt, seed, false, gen.width, gen.height, 4];
@@ -257,8 +257,8 @@ async function genHorde(gen: FreeGenerator, prompt: string, seed: number, onProg
   const apiKey = userKey || '0000000000';
   const attempts: Array<{ width: number; height: number; steps: number }> = [
     { width: gen.width, height: gen.height, steps: gen.steps ?? 28 },
-    { width: 832, height: 512, steps: 20 },
-    { width: 640, height: 384, steps: 16 },
+    { width: 576, height: 384, steps: 20 },
+    { width: 512, height: 384, steps: 16 },
   ];
   let lastError = '';
   for (const attempt of attempts) {
@@ -334,7 +334,7 @@ async function genHorde(gen: FreeGenerator, prompt: string, seed: number, onProg
   throw new Error(lastError || 'AI Horde rechazo la peticion');
 }
 
-export async function generateWithGenerator(
+async function genCraiyon(prompt: string, onProgress: (m: string) => void, signal?: AbortSignal): Promise<string> {   onProgress('Pidiendo imagen a Craiyon...');   const res = await fetch('https://api.craiyon.com/v3', {     method: 'POST',     headers: { 'Content-Type': 'application/json' },     body: JSON.stringify({ prompt, version: '35', token: null, model: 'art', negative_prompt: ANIME_NEGATIVE }),     signal: withTimeout(signal, 180000),   });   if (!res.ok) throw new Error('Craiyon respondio ' + res.status + ': ' + (await errorText(res)));   const json = (await res.json()) as { images?: string[] };   const img = json.images?.[0];   if (!img) throw new Error('Craiyon termino sin imagen');   return img.startsWith('http') || img.startsWith('data:') ? img : 'data:image/jpeg;base64,' + img; }  export async function generateWithGenerator(
   gen: FreeGenerator,
   prompt: string,
   seed: number,
@@ -346,7 +346,7 @@ export async function generateWithGenerator(
   let url: string;
   if (gen.kind === 'gradio') url = await genGradio(gen, finalPrompt, seed, onProgress, signal);
   else if (gen.kind === 'horde') url = await genHorde(gen, finalPrompt, seed, onProgress, signal);
-  else url = await genPollinations(gen, finalPrompt, seed, onProgress, signal);
+  else if (gen.kind === 'craiyon') url = await genCraiyon(finalPrompt, onProgress, signal);   else url = await genPollinations(gen, finalPrompt, seed, onProgress, signal);
   return { url, generatorId: gen.id, ms: Date.now() - started };
 }
 
