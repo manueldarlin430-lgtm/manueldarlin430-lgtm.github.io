@@ -17,7 +17,7 @@ const APP_URL = 'https://manueldarlin430-lgtm.github.io/';
 async function instalarEnOtroTelefono() {
   const texto = 'Instala NEXO UNIDO gratis en tu teléfono:\n\nAndroid (Chrome): abre el enlace, toca el menú ⋮ y elige «Instalar app» o «Añadir a pantalla de inicio».\n\niPhone (Safari): abre el enlace, toca Compartir y elige «Añadir a pantalla de inicio».\n\nEnlace: ' + APP_URL;
   try {
-    if (navigator.share) { await navigator.share({title: 'NEXO UNIDO', text: texto, url: APP_URL}); return; }
+    /* la guía se muestra abajo y el enlace se copia */
   } catch { /* el usuario canceló compartir */ return; }
   try { await navigator.clipboard.writeText(APP_URL); } catch { /* sin portapapeles */ }
   window.alert(texto + '\n\nEl enlace quedó copiado para pegarlo y enviarlo al otro teléfono.');
